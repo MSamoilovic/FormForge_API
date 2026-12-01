@@ -15,18 +15,18 @@ class IFormRepository(ABC):
 
     @abstractmethod
     async def get_by_owner(self, owner_id: int) -> list[Form]:
-        """Vraća sve forme koje pripadaju određenom korisniku."""
+        """Return all forms owned by the given user."""
 
     @abstractmethod
     async def create(
         self, form_data: FormSchemaCreate, owner_id: int | None = None
     ) -> Form:
-        """Kreira novu formu"""
+        """Create a new form."""
 
     @abstractmethod
     async def update(self, form_id: int, form_data: FormSchemaCreate) -> Form | None:
-        """Radi update vec postojece forme"""
+        """Update an existing form."""
 
     @abstractmethod
     async def delete(self, form_id: int) -> bool:
-        """Briše formu i vraća True ako je uspešno, False ako forma ne postoji."""
+        """Delete the form; return True on success, False if the form does not exist."""

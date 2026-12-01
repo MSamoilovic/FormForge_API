@@ -1,5 +1,5 @@
 """
-Auth API endpoints za registraciju, login, i upravljanje korisnicima.
+Auth API endpoints for registration, login, and user management.
 """
 
 from fastapi import APIRouter, Depends, status
@@ -40,12 +40,12 @@ async def register(
     user_data: UserRegister, service: AuthService = Depends(get_auth_service)
 ):
     """
-    Registracija novog korisnika.
+    Register a new user.
 
-    - **email**: Validna email adresa (mora biti jedinstvena)
-    - **username**: 3-50 karaktera, samo slova, brojevi i underscore
-    - **password**: Min 8 karaktera, mora sadržati veliko slovo, malo slovo i broj
-    - **full_name**: Opciono, puno ime korisnika
+    - **email**: Valid email address (must be unique)
+    - **username**: 3-50 characters; letters, digits, and underscores only
+    - **password**: Min 8 characters; must contain an uppercase letter, a lowercase letter, and a digit
+    - **full_name**: Optional, the user's full name
     """
     return await service.register_user(user_data)
 
@@ -60,12 +60,12 @@ async def login(
     login_data: UserLogin, service: AuthService = Depends(get_auth_service)
 ):
     """
-    Login korisnika sa email/username i password.
+    Log a user in with email/username and password.
 
-    - **login**: Email adresa ili username
-    - **password**: Lozinka korisnika
+    - **login**: Email address or username
+    - **password**: The user's password
 
-    Vraća access token (kratko traje) i refresh token (dugo traje).
+    Returns an access token (short-lived) and a refresh token (long-lived).
     """
     return await service.login_user(login_data)
 
@@ -80,10 +80,10 @@ async def refresh_token(
     token_data: TokenRefresh, service: AuthService = Depends(get_auth_service)
 ):
     """
-    Osvežavanje access tokena koristeći refresh token.
+    Refresh the access token using a refresh token.
 
-    Koristi se kada access token istekne da se dobije novi
-    bez ponovnog unosa lozinke.
+    Used when the access token expires, to get a new one
+    without re-entering the password.
     """
     return await service.refresh_access_token(token_data.refresh_token)
 
@@ -99,9 +99,9 @@ async def refresh_token(
 )
 async def get_me(current_user: User = Depends(get_current_user)):
     """
-    Dohvata informacije o trenutno ulogovanom korisniku.
+    Return information about the currently logged-in user.
 
-    Zahteva validan access token u Authorization headeru.
+    Requires a valid access token in the Authorization header.
     """
     return current_user
 
@@ -118,11 +118,11 @@ async def update_me(
     service: AuthService = Depends(get_auth_service),
 ):
     """
-    Ažurira profil trenutnog korisnika.
+    Update the current user's profile.
 
-    Može se promeniti:
-    - **full_name**: Puno ime
-    - **username**: Korisničko ime (mora biti jedinstveno)
+    Editable fields:
+    - **full_name**: Full name
+    - **username**: Username (must be unique)
     """
     return await service.update_profile(
         user=current_user,
@@ -143,10 +143,10 @@ async def change_password(
     service: AuthService = Depends(get_auth_service),
 ):
     """
-    Promena lozinke trenutnog korisnika.
+    Change the current user's password.
 
-    - **old_password**: Trenutna lozinka za verifikaciju
-    - **new_password**: Nova lozinka (min 8 karaktera, mora sadržati veliko slovo, malo slovo i broj)
+    - **old_password**: Current password, for verification
+    - **new_password**: New password (min 8 characters; must contain an uppercase letter, a lowercase letter, and a digit)
     """
     await service.change_password(
         user=current_user,
@@ -172,13 +172,13 @@ async def create_api_key(
     service: AuthService = Depends(get_auth_service),
 ):
     """
-    Kreira novi API ključ za programatski pristup.
+    Create a new API key for programmatic access.
 
-    ⚠️ **VAŽNO**: Ključ se prikazuje samo jednom! Sačuvajte ga na sigurno mesto.
+    ⚠️ **IMPORTANT**: The key is shown only once! Store it somewhere safe.
 
-    - **name**: Opis za šta se koristi ključ
-    - **scopes**: Lista dozvola (read, write, delete)
-    - **expires_in_days**: Opciono, koliko dana važi ključ (1-365)
+    - **name**: Description of what the key is used for
+    - **scopes**: List of permissions (read, write, delete)
+    - **expires_in_days**: Optional, how many days the key is valid (1-365)
     """
     return await service.create_api_key(current_user, key_data)
 
@@ -194,9 +194,9 @@ async def list_api_keys(
     service: AuthService = Depends(get_auth_service),
 ):
     """
-    Lista svih API ključeva trenutnog korisnika.
+    List all API keys of the current user.
 
-    Ne prikazuje same ključeve, samo metapodatke.
+    Does not return the keys themselves, only their metadata.
     """
     return await service.list_api_keys(current_user)
 
@@ -213,9 +213,9 @@ async def revoke_api_key(
     service: AuthService = Depends(get_auth_service),
 ):
     """
-    Deaktivira API ključ.
+    Deactivate an API key.
 
-    Deaktivirani ključ više ne može da se koristi za autentifikaciju.
+    A deactivated key can no longer be used for authentication.
     """
     await service.revoke_api_key(current_user, key_id)
     return MessageResponse(message="API key revoked successfully")

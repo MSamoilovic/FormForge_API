@@ -7,13 +7,13 @@ from .base import Base
 
 
 class APIKey(Base):
-    """Model za API ključeve (programatski pristup)"""
+    """API keys (programmatic access)."""
 
     __tablename__ = "api_keys"
 
     id = Column(Integer, primary_key=True, index=True)
     key = Column(String, unique=True, nullable=False, index=True)
-    name = Column(String, nullable=False)  # Opis za šta se koristi
+    name = Column(String, nullable=False)  # What the key is used for
 
     # Owner
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
@@ -37,12 +37,12 @@ class APIKey(Base):
 
     @property
     def is_expired(self) -> bool:
-        """Proveri da li je ključ istekao"""
+        """Whether the key has expired."""
         if self.expires_at is None:
             return False
         return utcnow() > self.expires_at
 
     @property
     def is_valid(self) -> bool:
-        """Proveri da li je ključ validan"""
+        """Whether the key is usable (active and not expired)."""
         return self.is_active and not self.is_expired

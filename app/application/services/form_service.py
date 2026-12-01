@@ -17,13 +17,13 @@ class FormService:
         return await self.form_repo.get_all()
 
     async def get_forms_by_owner(self, owner_id: int) -> list[Form]:
-        """Vraća sve forme koje pripadaju određenom korisniku."""
+        """Return all forms owned by the given user."""
         return await self.form_repo.get_by_owner(owner_id)
 
     async def create_form(
         self, form_data: FormSchemaCreate, owner_id: int | None = None
     ) -> Form:
-        """Kreira novu formu, opciono sa owner_id."""
+        """Create a new form, optionally with an owner_id."""
         return await self.form_repo.create(form_data, owner_id=owner_id)
 
     async def _get_owned_form(self, form_id: int, user_id: int) -> Form:

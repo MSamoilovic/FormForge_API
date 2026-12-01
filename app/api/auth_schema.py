@@ -1,5 +1,5 @@
 """
-Pydantic schemas za autentifikaciju i korisničke operacije.
+Pydantic schemas for authentication and user operations.
 """
 
 import re
@@ -34,7 +34,7 @@ def validate_username_format(v: str) -> str:
 
 
 class UserRegister(BaseModel):
-    """Schema za registraciju novog korisnika."""
+    """Schema for registering a new user."""
 
     email: EmailStr
     username: str = Field(..., min_length=3, max_length=50)
@@ -53,20 +53,20 @@ class UserRegister(BaseModel):
 
 
 class UserLogin(BaseModel):
-    """Schema za login (email ili username + password)."""
+    """Schema for login (email or username + password)."""
 
-    login: str = Field(..., description="Email ili username")
+    login: str = Field(..., description="Email or username")
     password: str
 
 
 class TokenRefresh(BaseModel):
-    """Schema za refresh token request."""
+    """Schema for a refresh token request."""
 
     refresh_token: str
 
 
 class PasswordChange(BaseModel):
-    """Schema za promenu passworda."""
+    """Schema for changing the password."""
 
     old_password: str
     new_password: str = Field(..., min_length=8, max_length=100)
@@ -78,7 +78,7 @@ class PasswordChange(BaseModel):
 
 
 class UserUpdate(BaseModel):
-    """Schema za ažuriranje korisničkog profila."""
+    """Schema for updating the user profile."""
 
     full_name: str | None = Field(None, max_length=100)
     username: str | None = Field(None, min_length=3, max_length=50)
@@ -93,7 +93,7 @@ class UserUpdate(BaseModel):
 
 
 class TokenResponse(BaseModel):
-    """Response sa access i refresh tokenima."""
+    """Response with access and refresh tokens."""
 
     access_token: str
     refresh_token: str
@@ -101,14 +101,14 @@ class TokenResponse(BaseModel):
 
 
 class AccessTokenResponse(BaseModel):
-    """Response samo sa access tokenom (za refresh)."""
+    """Response with only an access token (for refresh)."""
 
     access_token: str
     token_type: str = "bearer"
 
 
 class UserResponse(BaseModel):
-    """Response schema za korisničke podatke."""
+    """Response schema for user data."""
 
     id: int
     email: str
@@ -125,7 +125,7 @@ class UserResponse(BaseModel):
 
 
 class UserWithTokenResponse(BaseModel):
-    """Response za registraciju/login sa tokenima i user info."""
+    """Response for registration/login with tokens and user info."""
 
     access_token: str
     refresh_token: str
@@ -134,7 +134,7 @@ class UserWithTokenResponse(BaseModel):
 
 
 class MessageResponse(BaseModel):
-    """Generički response sa porukom."""
+    """Generic response with a message."""
 
     message: str
 
@@ -143,7 +143,7 @@ class MessageResponse(BaseModel):
 
 
 class APIKeyCreate(BaseModel):
-    """Schema za kreiranje API ključa."""
+    """Schema for creating an API key."""
 
     name: str = Field(..., min_length=1, max_length=100)
     scopes: list[str] = Field(default=["read"])
@@ -151,7 +151,7 @@ class APIKeyCreate(BaseModel):
 
 
 class APIKeyResponse(BaseModel):
-    """Response za API ključ (bez samog ključa)."""
+    """Response for an API key (without the key itself)."""
 
     id: int
     name: str
@@ -165,10 +165,10 @@ class APIKeyResponse(BaseModel):
 
 
 class APIKeyCreatedResponse(BaseModel):
-    """Response kada se kreira novi API ključ (uključuje sam ključ)."""
+    """Response when a new API key is created (includes the key itself)."""
 
     id: int
-    key: str  # Prikazuje se samo jednom!
+    key: str  # Shown only once!
     name: str
     scopes: list[str]
     expires_at: datetime | None = None

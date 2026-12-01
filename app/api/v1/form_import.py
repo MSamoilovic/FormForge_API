@@ -1,5 +1,5 @@
 """
-API endpoints za import formi iz Excel fajlova.
+API endpoints for importing forms from Excel files.
 """
 
 
@@ -20,7 +20,7 @@ router = APIRouter(prefix="/forms/import", tags=["Form Import"])
 
 
 class ImportSuccessResponse(BaseModel):
-    """Response kada je import uspešan."""
+    """Response when the import succeeds."""
 
     success: bool = True
     message: str = "Excel parsed successfully"
@@ -28,7 +28,7 @@ class ImportSuccessResponse(BaseModel):
 
 
 class ImportErrorResponse(BaseModel):
-    """Response kada import ima greške."""
+    """Response when the import has errors."""
 
     success: bool = False
     message: str = "Validation errors found"
@@ -90,14 +90,14 @@ async def download_template(
     service: ExcelImportService = Depends(get_excel_import_service),
 ):
     """
-    Preuzimanje praznog Excel template-a za import formi.
+    Download an empty Excel template for form import.
 
-    Template sadrži:
+    The template contains:
     - **Form** sheet: name, description
     - **Fields** sheet: id, label, type, placeholder, required, options, min, max
-    - **Instructions** sheet: Uputstvo za popunjavanje
+    - **Instructions** sheet: How to fill in the template
 
-    Primer podataka je uključen u template.
+    Example data is included in the template.
     """
     excel_file = service.generate_template()
 
@@ -126,22 +126,22 @@ async def import_from_excel(
     service: ExcelImportService = Depends(get_excel_import_service),
 ):
     """
-    Import forme iz Excel fajla.
+    Import a form from an Excel file.
 
-    **Zahteva autentifikaciju.**
+    **Requires authentication.**
 
-    Excel fajl mora sadržati:
-    - **Form** sheet sa kolonama: name, description
-    - **Fields** sheet sa kolonama: id, label, type, placeholder, required, options, min, max
+    The Excel file must contain:
+    - **Form** sheet with columns: name, description
+    - **Fields** sheet with columns: id, label, type, placeholder, required, options, min, max
 
-    Vraća JSON koji može direktno da se koristi za kreiranje forme.
+    Returns JSON that can be used directly to create the form.
 
-    **Validacije:**
-    - Form name je obavezan
-    - Svako polje mora imati id, label i type
-    - Field ID mora biti jedinstven
-    - Select/radio tipovi zahtevaju options
-    - Number tipovi zahtevaju min i max
+    **Validations:**
+    - Form name is required
+    - Every field must have an id, label, and type
+    - Field IDs must be unique
+    - Select/radio types require options
+    - Number types require min and max
     """
     return await _parse_upload(file, service)
 
@@ -163,9 +163,9 @@ async def preview_from_excel(
     service: ExcelImportService = Depends(get_excel_import_service),
 ):
     """
-    Preview forme iz Excel fajla (bez autentifikacije).
+    Preview a form from an Excel file (no authentication).
 
-    Isti kao /excel endpoint ali ne zahteva login.
-    Koristan za testiranje pre registracije.
+    Same as the /excel endpoint, but does not require login.
+    Useful for trying it out before registering.
     """
     return await _parse_upload(file, service)

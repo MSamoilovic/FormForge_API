@@ -8,12 +8,12 @@ from .base import Base, TimestampMixin
 
 
 class UserRole(str, enum.Enum):
-    """Korisničke role za RBAC"""
+    """User roles for RBAC."""
 
-    SUPER_ADMIN = "super_admin"  # Potpuna kontrola sistema
-    ORG_ADMIN = "org_admin"  # Admin organizacije
-    FORM_CREATOR = "form_creator"  # Može kreirati forme
-    VIEWER = "viewer"  # Read-only pristup
+    SUPER_ADMIN = "super_admin"  # Full control of the system
+    ORG_ADMIN = "org_admin"  # Organization admin
+    FORM_CREATOR = "form_creator"  # Can create forms
+    VIEWER = "viewer"  # Read-only access
 
 
 userrole_enum = PgEnum(
@@ -27,7 +27,7 @@ userrole_enum = PgEnum(
 
 
 class User(Base, TimestampMixin):
-    """Model za korisnike sistema"""
+    """System users."""
 
     __tablename__ = "users"
 
@@ -41,13 +41,13 @@ class User(Base, TimestampMixin):
     is_active = Column(Boolean, default=True)
     is_verified = Column(Boolean, default=False)
 
-    # Role - koristi PostgreSQL enum sa string vrednostima
+    # Role - uses a PostgreSQL enum with string values
     role = Column(userrole_enum, default="form_creator")
 
     # Timestamps
     last_login = Column(DateTime, nullable=True)
 
-    # Multi-tenancy - opciono
+    # Multi-tenancy - optional
     organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=True)
 
     # Relations

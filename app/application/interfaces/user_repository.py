@@ -19,7 +19,7 @@ class IUserRepository(ABC):
 
     @abstractmethod
     async def get_by_login(self, login: str) -> User | None:
-        """Traži korisnika po email-u ILI username-u (za login)."""
+        """Find a user by email OR username (for login)."""
 
     @abstractmethod
     async def create(self, user: User) -> User:
@@ -27,7 +27,7 @@ class IUserRepository(ABC):
 
     @abstractmethod
     async def save(self, user: User) -> User:
-        """Commit-uje izmene na postojećem korisniku."""
+        """Commit changes to an existing user."""
 
     @abstractmethod
     async def get_api_key_by_id(self, key_id: int) -> APIKey | None:

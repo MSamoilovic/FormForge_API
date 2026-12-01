@@ -1,6 +1,6 @@
 """
-Seed script za FormForge API
-Popunjava bazu sa test podacima za development
+Seed script for the FormForge API.
+Populates the database with test data for development.
 """
 
 import asyncio
@@ -20,17 +20,17 @@ logger = logging.getLogger(__name__)
 
 
 async def clear_data(db: AsyncSession):
-    """Briše sve postojeće podatke iz baze"""
-    logger.info("🗑️  Brisanje postojećih podataka...")
+    """Delete all existing data from the database."""
+    logger.info("🗑️  Deleting existing data...")
     await db.execute(delete(Submission))
     await db.execute(delete(Form))
     await db.commit()
-    logger.info("✅ Podaci obrisani")
+    logger.info("✅ Data deleted")
 
 
 async def seed_forms(db: AsyncSession):
-    """Kreira test forme"""
-    logger.info("📝 Kreiranje test formi...")
+    """Create test forms."""
+    logger.info("📝 Creating test forms...")
 
     forms = [
         Form(
@@ -300,17 +300,17 @@ async def seed_forms(db: AsyncSession):
 
     db.add_all(forms)
     await db.commit()
-    logger.info(f"✅ Kreirano {len(forms)} formi")
+    logger.info(f"✅ Created {len(forms)} forms")
 
 
 async def seed_submissions(db: AsyncSession):
-    """Kreira test submissions"""
-    logger.info("📨 Kreiranje test submissions...")
+    """Create test submissions."""
+    logger.info("📨 Creating test submissions...")
 
     now = utcnow()
 
     submissions = [
-        # Submissions za Kontakt Formu (id=1)
+        # Submissions for the contact form (id=1)
         Submission(
             form_id=1,
             submitted_at=now - timedelta(hours=2),
@@ -338,7 +338,7 @@ async def seed_submissions(db: AsyncSession):
                 "poruka": "Imam tehničko pitanje. Kako mogu da kontaktiram podršku?",
             },
         ),
-        # Submissions za Registracionu Formu (id=2)
+        # Submissions for the registration form (id=2)
         Submission(
             form_id=2,
             submitted_at=now - timedelta(hours=1),
@@ -363,7 +363,7 @@ async def seed_submissions(db: AsyncSession):
                 "saglasnost": True,
             },
         ),
-        # Submissions za Anketu (id=3)
+        # Submissions for the survey (id=3)
         Submission(
             form_id=3,
             submitted_at=now - timedelta(minutes=30),
@@ -396,7 +396,7 @@ async def seed_submissions(db: AsyncSession):
                 "preporuka": "da",
             },
         ),
-        # Submissions za Formu sa Pravilima (id=4)
+        # Submissions for the form with rules (id=4)
         Submission(
             form_id=4,
             submitted_at=now - timedelta(hours=1),
@@ -416,7 +416,7 @@ async def seed_submissions(db: AsyncSession):
                 "pib": "123456789",
             },
         ),
-        # Submissions za Event Registraciju (id=5)
+        # Submissions for the event registration (id=5)
         Submission(
             form_id=5,
             submitted_at=now - timedelta(minutes=15),
@@ -458,7 +458,7 @@ async def seed_submissions(db: AsyncSession):
 
     db.add_all(submissions)
     await db.commit()
-    logger.info(f"✅ Kreirano {len(submissions)} submissions")
+    logger.info(f"✅ Created {len(submissions)} submissions")
 
 
 async def _count(db: AsyncSession, model) -> int:
@@ -467,8 +467,8 @@ async def _count(db: AsyncSession, model) -> int:
 
 async def reset_sequences(db: AsyncSession):
     """
-    Forme se ubacuju sa eksplicitnim ID-jevima, pa Postgres sekvenca ostaje
-    iza njih. Pomeri sekvence na MAX(id) da sledeći INSERT ne bi pukao.
+    Forms are inserted with explicit IDs, so the Postgres sequence stays
+    behind them. Move the sequences to MAX(id) so the next INSERT doesn't fail.
     """
     for table in ("forms", "submissions"):
         await db.execute(
@@ -481,7 +481,7 @@ async def reset_sequences(db: AsyncSession):
 
 
 async def _run_seed(clear: bool) -> None:
-    logger.info("🌱 Pokretanje seed procesa...")
+    logger.info("🌱 Starting seed...")
 
     async with SessionLocal() as db:
         try:
@@ -489,8 +489,8 @@ async def _run_seed(clear: bool) -> None:
                 await clear_data(db)
             elif await _count(db, Form) > 0:
                 logger.warning(
-                    "⚠️  Baza već sadrži forme; seed koristi fiksne ID-jeve (1-5) "
-                    "i pukao bi na duplikatima. Pokreni `uv run seed --clear`."
+                    "⚠️  The database already contains forms; the seed uses fixed IDs (1-5) "
+                    "and would fail on duplicates. Run `uv run seed --clear`."
                 )
                 return
 
@@ -498,29 +498,29 @@ async def _run_seed(clear: bool) -> None:
             await seed_submissions(db)
             await reset_sequences(db)
 
-            # Prikaži statistiku
+            # Show statistics
             forms_count = await _count(db, Form)
             submissions_count = await _count(db, Submission)
 
             logger.info("=" * 60)
-            logger.info("🎉 Seed završen uspešno!")
-            logger.info("📊 Statistika:")
-            logger.info(f"   - Forme: {forms_count}")
+            logger.info("🎉 Seed completed successfully!")
+            logger.info("📊 Statistics:")
+            logger.info(f"   - Forms: {forms_count}")
             logger.info(f"   - Submissions: {submissions_count}")
             logger.info("=" * 60)
 
         except Exception as e:
-            logger.error(f"❌ Greška tokom seed-a: {e!s}")
+            logger.error(f"❌ Error during seed: {e!s}")
             await db.rollback()
             raise
 
 
 def run_seed(clear: bool = False):
     """
-    Pokreće seed process (sinhroni ulaz za CLI skripte)
+    Run the seed process (synchronous entry point for CLI scripts).
 
     Args:
-        clear: Ako je True, briše sve postojeće podatke pre seed-a
+        clear: If True, delete all existing data before seeding
     """
     asyncio.run(_run_seed(clear))
 
@@ -528,7 +528,7 @@ def run_seed(clear: bool = False):
 if __name__ == "__main__":
     import sys
 
-    # Prihvati --clear flag
+    # Accept the --clear flag
     clear = "--clear" in sys.argv
 
     run_seed(clear=clear)

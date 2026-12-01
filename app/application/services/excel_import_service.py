@@ -1,10 +1,10 @@
 """
-Service za import formi iz Excel fajlova.
+Service for importing forms from Excel files.
 
-Podržava:
-- Generisanje Excel template-a
-- Parsiranje i validaciju Excel fajlova
-- Konverziju u FormSchemaCreate format
+Supports:
+- Generating the Excel template
+- Parsing and validating Excel files
+- Converting to the FormSchemaCreate format
 """
 
 from io import BytesIO
@@ -15,7 +15,7 @@ from openpyxl.utils import get_column_letter
 
 from app.api.form_schema import FieldOption, FieldType, FormField, FormSchemaCreate
 
-# Dozvoljeni tipovi polja
+# Allowed field types
 ALLOWED_FIELD_TYPES = {
     "text": FieldType.TEXT,
     "email": FieldType.EMAIL,
@@ -28,7 +28,7 @@ ALLOWED_FIELD_TYPES = {
     "date": FieldType.DATE,
 }
 
-# Tipovi koji zahtevaju options
+# Types that require options
 TYPES_REQUIRING_OPTIONS = {"select", "radio"}
 
 # Excel styling
@@ -44,16 +44,16 @@ THIN_BORDER = Border(
 
 
 class ExcelImportService:
-    """Service za Excel import operacije."""
+    """Service for Excel import operations."""
 
     # --- Template Generation ---
 
     def generate_template(self) -> BytesIO:
         """
-        Generiše prazan Excel template za import formi.
+        Generate an empty Excel template for form import.
 
         Returns:
-            BytesIO: Excel fajl kao byte stream
+            BytesIO: The Excel file as a byte stream
         """
         wb = Workbook()
 
@@ -62,7 +62,7 @@ class ExcelImportService:
         ws_form.title = "Form"
 
         form_headers = ["name", "description"]
-        form_example = ["Moja Forma", "Opis forme (opciono)"]
+        form_example = ["My Form", "Form description (optional)"]
 
         self._write_header_row(ws_form, form_headers)
         self._write_data_row(ws_form, 2, form_example)
@@ -82,23 +82,41 @@ class ExcelImportService:
             "max",
         ]
         field_examples = [
-            ["name", "Ime i Prezime", "text", "Unesite ime...", "TRUE", "", "", ""],
-            ["email", "Email Adresa", "email", "vas@email.com", "TRUE", "", "", ""],
-            ["age", "Godine", "number", "", "FALSE", "", "18", "99"],
+            ["name", "Full Name", "text", "Enter your name...", "TRUE", "", "", ""],
+            ["email", "Email Address", "email", "you@email.com", "TRUE", "", "", ""],
+            ["age", "Age", "number", "", "FALSE", "", "18", "99"],
             [
                 "country",
-                "Država",
+                "Country",
                 "select",
-                "Izaberite državu",
+                "Select a country",
                 "TRUE",
-                "Srbija, Hrvatska, BiH",
+                "Serbia, Croatia, Bosnia and Herzegovina",
                 "",
                 "",
             ],
-            ["gender", "Pol", "radio", "", "FALSE", "Muški, Ženski, Drugo", "", ""],
-            ["newsletter", "Želim newsletter", "checkbox", "", "FALSE", "", "", ""],
-            ["birth_date", "Datum rođenja", "date", "", "FALSE", "", "", ""],
-            ["message", "Poruka", "textarea", "Unesite poruku...", "FALSE", "", "", ""],
+            ["gender", "Gender", "radio", "", "FALSE", "Male, Female, Other", "", ""],
+            [
+                "newsletter",
+                "Subscribe to newsletter",
+                "checkbox",
+                "",
+                "FALSE",
+                "",
+                "",
+                "",
+            ],
+            ["birth_date", "Date of birth", "date", "", "FALSE", "", "", ""],
+            [
+                "message",
+                "Message",
+                "textarea",
+                "Enter your message...",
+                "FALSE",
+                "",
+                "",
+                "",
+            ],
         ]
 
         self._write_header_row(ws_fields, field_headers)
@@ -112,29 +130,29 @@ class ExcelImportService:
             ["FormForge - Excel Import Template"],
             [""],
             ["SHEET: Form"],
-            ["- name: Naziv forme (obavezno)"],
-            ["- description: Opis forme (opciono)"],
+            ["- name: Form name (required)"],
+            ["- description: Form description (optional)"],
             [""],
             ["SHEET: Fields"],
-            ["- id: Jedinstveni ID polja (obavezno, bez razmaka)"],
-            ["- label: Labela koja se prikazuje korisniku (obavezno)"],
-            ["- type: Tip polja (obavezno)"],
+            ["- id: Unique field ID (required, no spaces)"],
+            ["- label: Label shown to the user (required)"],
+            ["- type: Field type (required)"],
             [
-                "  Dozvoljeni tipovi: text, email, number, textarea, select, radio, checkbox, date"
+                "  Allowed types: text, email, number, textarea, select, radio, checkbox, date"
             ],
-            ["- placeholder: Placeholder tekst (opciono)"],
-            ["- required: TRUE ili FALSE (opciono, default: FALSE)"],
+            ["- placeholder: Placeholder text (optional)"],
+            ["- required: TRUE or FALSE (optional, default: FALSE)"],
             [
-                "- options: Za select/radio - opcije razdvojene zarezom (obavezno za select/radio)"
+                "- options: For select/radio - comma-separated options (required for select/radio)"
             ],
-            ["- min: Minimalna vrednost za number polja (obavezno za number)"],
-            ["- max: Maksimalna vrednost za number polja (obavezno za number)"],
+            ["- min: Minimum value for number fields (required for number)"],
+            ["- max: Maximum value for number fields (required for number)"],
             [""],
-            ["NAPOMENE:"],
-            ["- Ne menjajte nazive sheet-ova (Form, Fields)"],
-            ["- Ne menjajte header redove"],
-            ["- Možete obrisati primer redove i dodati svoje"],
-            ["- ID polja mora biti jedinstven"],
+            ["NOTES:"],
+            ["- Do not rename the sheets (Form, Fields)"],
+            ["- Do not change the header rows"],
+            ["- You can delete the example rows and add your own"],
+            ["- Field IDs must be unique"],
         ]
 
         for i, row in enumerate(instructions, start=1):
@@ -157,16 +175,16 @@ class ExcelImportService:
         self, file_content: bytes
     ) -> tuple[bool, FormSchemaCreate | None, list[str]]:
         """
-        Parsira Excel fajl i vraća FormSchemaCreate ili listu grešaka.
+        Parse an Excel file and return a FormSchemaCreate or a list of errors.
 
         Args:
-            file_content: Sadržaj Excel fajla kao bytes
+            file_content: Contents of the Excel file as bytes
 
         Returns:
             Tuple[bool, Optional[FormSchemaCreate], List[str]]:
-                - success: Da li je parsiranje uspelo
-                - form: FormSchemaCreate ako je uspelo, None ako nije
-                - errors: Lista grešaka (prazna ako je uspelo)
+                - success: Whether parsing succeeded
+                - form: FormSchemaCreate on success, None otherwise
+                - errors: List of errors (empty on success)
         """
         errors = []
 
@@ -175,7 +193,7 @@ class ExcelImportService:
         except Exception as e:
             return False, None, [f"Invalid Excel file: {e!s}"]
 
-        # === Validacija Sheet-ova ===
+        # === Sheet validation ===
         if "Form" not in wb.sheetnames:
             errors.append("Missing required sheet: 'Form'")
         if "Fields" not in wb.sheetnames:
@@ -184,12 +202,12 @@ class ExcelImportService:
         if errors:
             return False, None, errors
 
-        # === Parsiranje Form Sheet-a ===
+        # === Parse the Form sheet ===
         ws_form = wb["Form"]
         form_data, form_errors = self._parse_form_sheet(ws_form)
         errors.extend(form_errors)
 
-        # === Parsiranje Fields Sheet-a ===
+        # === Parse the Fields sheet ===
         ws_fields = wb["Fields"]
         fields, field_errors = self._parse_fields_sheet(ws_fields)
         errors.extend(field_errors)
@@ -197,7 +215,7 @@ class ExcelImportService:
         if errors:
             return False, None, errors
 
-        # === Kreiranje FormSchemaCreate ===
+        # === Build FormSchemaCreate ===
         form_schema = FormSchemaCreate(
             name=form_data["name"],
             description=form_data.get("description"),
@@ -209,21 +227,21 @@ class ExcelImportService:
         return True, form_schema, []
 
     def _parse_form_sheet(self, ws) -> tuple[dict, list[str]]:
-        """Parsira Form sheet."""
+        """Parse the Form sheet."""
         errors = []
         form_data = {}
 
-        # Očekivani headeri
+        # Expected headers
         headers = self._get_row_values(ws, 1)
 
         if not headers or "name" not in [h.lower() if h else "" for h in headers]:
             errors.append("Form sheet: Missing 'name' column")
             return form_data, errors
 
-        # Mapiranje headera na indekse
+        # Map headers to column indexes
         header_map = {h.lower(): i for i, h in enumerate(headers) if h}
 
-        # Čitanje podataka iz reda 2
+        # Read data from row 2
         values = self._get_row_values(ws, 2)
 
         if not values or len(values) == 0:
@@ -241,7 +259,7 @@ class ExcelImportService:
         else:
             errors.append("Form name is required")
 
-        # Description (opciono)
+        # Description (optional)
         desc_idx = header_map.get("description")
         if desc_idx is not None and desc_idx < len(values):
             desc = values[desc_idx]
@@ -251,22 +269,22 @@ class ExcelImportService:
         return form_data, errors
 
     def _parse_fields_sheet(self, ws) -> tuple[list[FormField], list[str]]:
-        """Parsira Fields sheet."""
+        """Parse the Fields sheet."""
         errors = []
         fields = []
         seen_ids = set()
 
-        # Očekivani headeri
+        # Expected headers
         headers = self._get_row_values(ws, 1)
 
         if not headers:
             errors.append("Fields sheet: No headers found")
             return fields, errors
 
-        # Mapiranje headera na indekse (case-insensitive)
+        # Map headers to column indexes (case-insensitive)
         header_map = {str(h).lower().strip(): i for i, h in enumerate(headers) if h}
 
-        # Provera obaveznih kolona
+        # Check required columns
         required_columns = ["id", "label", "type"]
         for col in required_columns:
             if col not in header_map:
@@ -275,12 +293,12 @@ class ExcelImportService:
         if errors:
             return fields, errors
 
-        # Parsiranje redova (od reda 2)
+        # Parse rows (starting at row 2)
         row_num = 2
         while True:
             values = self._get_row_values(ws, row_num)
 
-            # Prekini ako je red prazan
+            # Stop at the first empty row
             if not values or all(v is None or str(v).strip() == "" for v in values):
                 break
 
@@ -296,7 +314,7 @@ class ExcelImportService:
 
             row_num += 1
 
-        # Provera da ima bar jedno polje
+        # Make sure there is at least one field
         if not fields and not errors:
             errors.append("At least one field is required")
 
@@ -305,7 +323,7 @@ class ExcelImportService:
     def _parse_field_row(
         self, values: list, header_map: dict, row_num: int, seen_ids: set
     ) -> tuple[FormField | None, list[str]]:
-        """Parsira jedan red iz Fields sheet-a."""
+        """Parse a single row of the Fields sheet."""
         errors = []
 
         def get_value(column: str) -> str | None:
@@ -322,13 +340,13 @@ class ExcelImportService:
             errors.append(f"Row {row_num}: Field ID is required")
             return None, errors
 
-        # Validacija ID formata (bez razmaka, samo alfanumerik i _)
+        # Validate ID format (no spaces; alphanumerics and _ only)
         if not field_id.replace("_", "").isalnum():
             errors.append(
                 f"Row {row_num}: Field ID '{field_id}' contains invalid characters (use only letters, numbers, underscore)"
             )
 
-        # Duplikat check
+        # Duplicate check
         if field_id in seen_ids:
             errors.append(f"Row {row_num}: Duplicate field ID: '{field_id}'")
             return None, errors
@@ -364,7 +382,7 @@ class ExcelImportService:
         if required_str:
             required = required_str.upper() in ("TRUE", "YES", "1", "DA")
 
-        # === Options (za select/radio) ===
+        # === Options (for select/radio) ===
         options_str = get_value("options")
         options = []
 
@@ -380,10 +398,10 @@ class ExcelImportService:
                         f"Row {row_num}: Field '{field_id}' has invalid options format"
                     )
         elif options_str:
-            # Ako ima options ali nije select/radio, svejedno ih parsiramo (za checkbox npr)
+            # Options on a non-select/radio field are still parsed (e.g. for checkbox)
             options = self._parse_options(options_str)
 
-        # === Min/Max (za number) ===
+        # === Min/Max (for number) ===
         min_val = get_value("min")
         max_val = get_value("max")
         validations = []
@@ -415,14 +433,14 @@ class ExcelImportService:
                         f"Row {row_num}: Field '{field_id}' has invalid min/max values (must be numbers)"
                     )
 
-        # Required validacija
+        # Required validation
         if required:
             validations.append({"type": "required", "value": True})
 
         if errors:
             return None, errors
 
-        # Kreiranje FormField
+        # Build the FormField
         field = FormField(
             id=field_id,
             type=field_type,
@@ -436,7 +454,7 @@ class ExcelImportService:
         return field, []
 
     def _parse_options(self, options_str: str) -> list[FieldOption]:
-        """Parsira options string u listu FieldOption."""
+        """Parse an options string into a list of FieldOption."""
         options = []
         parts = options_str.split(",")
 
@@ -450,7 +468,7 @@ class ExcelImportService:
     # --- Helper Methods ---
 
     def _write_header_row(self, ws, headers: list[str]):
-        """Piše header red sa stilom."""
+        """Write a styled header row."""
         for col, header in enumerate(headers, start=1):
             cell = ws.cell(row=1, column=col, value=header)
             cell.fill = HEADER_FILL
@@ -459,19 +477,19 @@ class ExcelImportService:
             cell.border = THIN_BORDER
 
     def _write_data_row(self, ws, row: int, values: list):
-        """Piše data red."""
+        """Write a data row."""
         for col, value in enumerate(values, start=1):
             cell = ws.cell(row=row, column=col, value=value)
             cell.border = THIN_BORDER
 
     def _auto_column_width(self, ws, headers: list[str]):
-        """Automatski podešava širinu kolona."""
+        """Auto-size column widths."""
         for i, header in enumerate(headers, start=1):
             col_letter = get_column_letter(i)
             ws.column_dimensions[col_letter].width = max(15, len(header) + 5)
 
     def _get_row_values(self, ws, row: int) -> list:
-        """Dohvata vrednosti iz reda."""
+        """Return the cell values of a row."""
         values = []
         for cell in ws[row]:
             values.append(cell.value)

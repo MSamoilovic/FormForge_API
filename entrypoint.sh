@@ -11,12 +11,12 @@ while ! pg_isready -h db -U ${DB_USER:-postgres} > /dev/null 2>&1; do
 done
 echo "✅ Database is ready!"
 
-# Pokreni Alembic migracije
+# Run Alembic migrations
 echo "🔄 Running database migrations..."
 uv run alembic upgrade head
 echo "✅ Migrations completed!"
 
-# Proveri da li treba pokrenuti seed
+# Check whether to run the seed
 if [ "$RUN_SEED" = "true" ]; then
     echo "🌱 Running database seed..."
     

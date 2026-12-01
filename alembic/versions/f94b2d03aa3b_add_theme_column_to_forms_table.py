@@ -1,7 +1,7 @@
 """Add theme column to forms table
 
 Revision ID: f94b2d03aa3b
-Revises: <generisani_hash_iz_komande>
+Revises: 8295573d27c7
 Create Date: 2025-10-13 13:53:20.512864
 
 """

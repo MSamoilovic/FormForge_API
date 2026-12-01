@@ -23,10 +23,10 @@ async def create_form(
     current_user: User = Depends(require_scope("write")),
 ):
     """
-    Kreira novu formu.
+    Create a new form.
 
-    Zahteva autentifikaciju (JWT ili API ključ sa 'write' scope-om) -
-    forma će biti vezana za korisnika koji je kreira.
+    Requires authentication (JWT or an API key with the 'write' scope);
+    the form is owned by the user who creates it.
     """
     return await service.create_form(form, owner_id=current_user.id)
 
@@ -38,10 +38,10 @@ async def read_forms(
     current_user: User | None = Depends(get_current_user_optional),
 ):
     """
-    Vraća listu svih formi.
+    Return a list of forms.
 
-    Ako je korisnik ulogovan, vraća samo njegove forme.
-    Ako nije, vraća sve javne forme.
+    If the user is logged in, returns only their forms.
+    Otherwise, returns all public forms.
     """
     if current_user:
         return await service.get_forms_by_owner(current_user.id)
@@ -51,9 +51,9 @@ async def read_forms(
 @router.get("/{form_id}", response_model=FormSchemaResponse)
 async def read_form(form_id: int, service: FormService = Depends(get_form_service)):
     """
-    Vraća formu po ID-u.
+    Return a form by ID.
 
-    Forme su javno dostupne za čitanje (potrebno za popunjavanje).
+    Forms are publicly readable (needed so they can be filled in).
     """
     db_form = await service.get_form_by_id(form_id)
     if db_form is None:
@@ -69,10 +69,10 @@ async def update_form(
     current_user: User = Depends(require_scope("write")),
 ):
     """
-    Ažurira postojeću formu.
+    Update an existing form.
 
-    Zahteva autentifikaciju (JWT ili API ključ sa 'write' scope-om) -
-    samo vlasnik forme može da je ažurira.
+    Requires authentication (JWT or an API key with the 'write' scope);
+    only the form's owner can update it.
     """
     return await service.update_form(
         form_id=form_id, form_data=form, user_id=current_user.id
@@ -86,9 +86,9 @@ async def delete_form_endpoint(
     current_user: User = Depends(require_scope("delete")),
 ):
     """
-    Briše formu.
+    Delete a form.
 
-    Zahteva autentifikaciju (JWT ili API ključ sa 'delete' scope-om) -
-    samo vlasnik forme može da je obriše.
+    Requires authentication (JWT or an API key with the 'delete' scope);
+    only the form's owner can delete it.
     """
     await service.delete_form(form_id=form_id, user_id=current_user.id)
