@@ -6,6 +6,8 @@ from app.api.v1.auth import router as auth_routes
 from app.api.v1.form_import import router as form_import_routes
 from app.api.v1.forms import router as form_routes
 from app.api.v1.submissions import router as submission_routes
+from app.core.body_limit import BodySizeLimitMiddleware
+from app.core.config import settings
 
 app = FastAPI(
     title="FormForge API",
@@ -30,6 +32,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Public submission endpoint: cap the payload so anonymous clients can't push
+# arbitrarily large blobs into the database (full spam protection comes in D4).
+app.add_middleware(
+    BodySizeLimitMiddleware,
+    max_bytes=settings.SUBMISSION_MAX_BYTES,
+    path_pattern=r"/api/submissions/\d+/submissions/?",
+)
 
 app.include_router(auth_routes, prefix="/api")
 app.include_router(form_routes, prefix="/api/forms", tags=["Forms"])
