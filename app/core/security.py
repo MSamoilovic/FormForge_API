@@ -19,7 +19,7 @@ from sqlalchemy.future import select
 
 from app.core.config import settings
 from app.core.time import utcnow
-from app.domain.models.api_key import APIKey
+from app.domain.models.api_key import APIKey, APIKeyScope, hash_api_key
 from app.domain.models.user import User, UserRole
 from app.infrastructure.database.session import get_db
 
@@ -205,7 +205,9 @@ async def _authenticate_api_key(
     api_key: str, db: AsyncSession
 ) -> tuple[User, APIKey] | None:
     """Resolve an API key string to its (user, key) pair, or None if invalid."""
-    result = await db.execute(select(APIKey).filter(APIKey.key == api_key))
+    result = await db.execute(
+        select(APIKey).filter(APIKey.key_hash == hash_api_key(api_key))
+    )
     key_obj = result.scalar_one_or_none()
 
     # is_valid covers both is_active and expiry (see APIKey model)
@@ -269,7 +271,7 @@ async def get_auth_context(
     )
 
 
-def require_scope(scope: str):
+def require_scope(scope: APIKeyScope):
     """
     Factory that builds a dependency requiring a given scope.
 

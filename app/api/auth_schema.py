@@ -7,6 +7,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
+from app.domain.models.api_key import APIKeyScope
 from app.domain.models.user import UserRole
 
 # Shared validators
@@ -146,8 +147,13 @@ class APIKeyCreate(BaseModel):
     """Schema for creating an API key."""
 
     name: str = Field(..., min_length=1, max_length=100)
-    scopes: list[str] = Field(default=["read"])
+    scopes: list[APIKeyScope] = Field(default=["read"], min_length=1)
     expires_in_days: int | None = Field(None, ge=1, le=365)
+
+    @field_validator("scopes")
+    @classmethod
+    def _dedupe_scopes(cls, v: list[str]) -> list[str]:
+        return list(dict.fromkeys(v))
 
 
 class APIKeyResponse(BaseModel):
@@ -155,6 +161,7 @@ class APIKeyResponse(BaseModel):
 
     id: int
     name: str
+    key_prefix: str  # e.g. "ff_AbCd1234", to tell keys apart
     scopes: list[str]
     is_active: bool
     created_at: datetime
@@ -169,6 +176,7 @@ class APIKeyCreatedResponse(BaseModel):
 
     id: int
     key: str  # Shown only once!
+    key_prefix: str
     name: str
     scopes: list[str]
     expires_at: datetime | None = None

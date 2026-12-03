@@ -21,7 +21,7 @@ from app.core.security import (
     verify_password,
 )
 from app.core.time import utcnow
-from app.domain.models.api_key import APIKey
+from app.domain.models.api_key import KEY_PREFIX_LENGTH, APIKey, hash_api_key
 from app.domain.models.user import User, UserRole
 
 
@@ -173,7 +173,8 @@ class AuthService:
             expires_at = utcnow() + timedelta(days=key_data.expires_in_days)
 
         api_key = APIKey(
-            key=key,
+            key_hash=hash_api_key(key),
+            key_prefix=key[:KEY_PREFIX_LENGTH],
             name=key_data.name,
             user_id=user.id,
             scopes=key_data.scopes,
@@ -184,6 +185,7 @@ class AuthService:
         return APIKeyCreatedResponse(
             id=api_key.id,
             key=key,
+            key_prefix=api_key.key_prefix,
             name=api_key.name,
             scopes=api_key.scopes,
             expires_at=api_key.expires_at,
