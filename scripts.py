@@ -4,7 +4,7 @@ import uvicorn
 
 
 def run_dev():
-    """Pokreće development server sa hot-reload"""
+    """Run the development server with hot reload."""
     uvicorn.run("app.main:app", reload=True)
 
 
@@ -15,19 +15,19 @@ def seed_db():
     clear = "--clear" in sys.argv
 
     if clear:
-        response = input("Da li želite da nastavite? (da/ne): ")
-        if response.lower() not in ["da", "yes", "y"]:
-            print("❌ Operacija otkazana")
+        response = input("This deletes all existing data. Continue? (yes/no): ")
+        if response.lower() not in ["yes", "y"]:
+            print("❌ Operation cancelled")
             return
 
     run_seed(clear=clear)
 
 
 def reset_db():
-    """Briše sve podatke i ponovo popunjava bazu"""
-    response = input("Da li ste sigurni? (da/ne): ")
-    if response.lower() not in ["da", "yes", "y"]:
-        print("❌ Operacija otkazana")
+    """Delete all data and reseed the database."""
+    response = input("Are you sure? (yes/no): ")
+    if response.lower() not in ["yes", "y"]:
+        print("❌ Operation cancelled")
         return
 
     from app.database.seed import run_seed

@@ -10,9 +10,9 @@ SessionLocal = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 async def get_db():
     """
-    Dependency Injection funkcija. FastAPI će je pozvati za svaki zahtev.
-    Ona otvara novu sesiju ka bazi, daje je endpointu da je koristi,
-    i na kraju je uvek zatvara, čak i ako dođe do greške.
+    Dependency injection function. FastAPI calls it for every request.
+    It opens a new database session, hands it to the endpoint to use,
+    and always closes it at the end, even if an error occurs.
     """
     async with SessionLocal() as session:
         yield session

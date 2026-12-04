@@ -17,6 +17,14 @@ class Settings(BaseSettings):
     # AI provider
     AI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
     AI_MODEL: str = "gemini-2.5-flash"
+    # Per-user limit for the AI endpoints (in-memory, per worker process)
+    AI_RATE_LIMIT_REQUESTS: int = 10
+    AI_RATE_LIMIT_WINDOW_SECONDS: int = 60
+    # Registers POST /api/ai/test-prompt (free-form prompt). Dev only.
+    AI_TEST_PROMPT_ENABLED: bool = False
+
+    # Max request body size for submitting a form response
+    SUBMISSION_MAX_BYTES: int = 64 * 1024
 
     # JWT Authentication
     # Required — no default. Generate with:

@@ -6,7 +6,7 @@ from starlette.responses import StreamingResponse
 
 from app.api.deps import get_form_service, get_submission_service
 from app.api.submission_schema import SubmissionCreate, SubmissionResponse
-from app.application.services.form_service import FormService
+from app.application.services.form_service import FormService, can_manage_form
 from app.application.services.submission_service import SubmissionService
 from app.core.security import require_scope
 from app.domain.models.user import User
@@ -15,12 +15,11 @@ router = APIRouter()
 
 
 def _ensure_can_read_submissions(db_form, user: User) -> None:
-    """Only the form's owner may read its submissions.
+    """Only the form's owner (or a super_admin) may read its submissions.
 
-    Anonymous forms (no owner) are readable by any authenticated caller,
-    since there is no owner to scope them to.
+    Owner-less forms belong to no one, so only a super_admin can read them.
     """
-    if db_form.owner_id and db_form.owner_id != user.id:
+    if not can_manage_form(db_form, user):
         raise HTTPException(
             status_code=403, detail="Not authorized to access this form's submissions"
         )

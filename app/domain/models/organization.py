@@ -5,7 +5,7 @@ from .base import Base, TimestampMixin
 
 
 class Organization(Base, TimestampMixin):
-    """Model za organizacije (multi-tenancy podrška)"""
+    """Organizations (multi-tenancy support)."""
 
     __tablename__ = "organizations"
 

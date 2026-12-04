@@ -20,7 +20,7 @@ class FormRepository(IFormRepository):
         return result.scalars().all()
 
     async def get_by_owner(self, owner_id: int) -> list[Form]:
-        """Vraća sve forme koje pripadaju određenom korisniku."""
+        """Return all forms owned by the given user."""
         # return self.db.query(Form).filter(Form.owner_id == owner_id).all()
         result = await self.db.execute(select(Form).filter(Form.owner_id == owner_id))
         return result.scalars().all()
@@ -47,7 +47,7 @@ class FormRepository(IFormRepository):
         return db_form
 
     async def delete(self, form_id: int) -> bool:
-        """Briše formu i vraća True ako je uspešno."""
+        """Delete the form; return True on success."""
         db_form = await self.get_by_id(form_id)
         if not db_form:
             return False

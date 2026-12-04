@@ -8,16 +8,28 @@ from app.api.ai_schema import PromptRequest
 from app.api.deps import get_ai_service
 from app.api.form_schema import FormSchemaCreate
 from app.application.services.ai_service import AIService
+from app.core.config import settings
+from app.core.rate_limit import SlidingWindowLimiter, rate_limit_per_user
+from app.domain.models.user import User
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
+# One limiter shared by every AI route, so the budget is per user, not per route.
+ai_limiter = SlidingWindowLimiter(
+    limit=settings.AI_RATE_LIMIT_REQUESTS,
+    window_seconds=settings.AI_RATE_LIMIT_WINDOW_SECONDS,
+)
+require_ai_access = rate_limit_per_user(ai_limiter)
 
-@router.post("/test-prompt")
+
 async def test_ai_prompt(
-    request: PromptRequest, ai_service: AIService = Depends(get_ai_service)
+    request: PromptRequest,
+    ai_service: AIService = Depends(get_ai_service),
+    _user: User = Depends(require_ai_access),
 ):
+    """Free-form prompt to the model. Registered only when AI_TEST_PROMPT_ENABLED."""
     try:
         response_text = await ai_service.generate_response(request.prompt)
     except Exception:
@@ -29,9 +41,15 @@ async def test_ai_prompt(
     return {"response": response_text}
 
 
+if settings.AI_TEST_PROMPT_ENABLED:
+    router.post("/test-prompt")(test_ai_prompt)
+
+
 @router.post("/generate-form-from-text", response_model=FormSchemaCreate)
 async def generate_form_from_text(
-    request: PromptRequest, ai_service: AIService = Depends(get_ai_service)
+    request: PromptRequest,
+    ai_service: AIService = Depends(get_ai_service),
+    _user: User = Depends(require_ai_access),
 ):
     form_schema_definition = json.dumps(FormSchemaCreate.model_json_schema(), indent=2)
 

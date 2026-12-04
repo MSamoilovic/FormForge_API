@@ -1,12 +1,14 @@
 """
-Seed script za FormForge API
-Popunjava bazu sa test podacima za development
+Seed script for the FormForge API.
+Populates the database with test data for development.
 """
 
+import asyncio
 import logging
 from datetime import timedelta
 
-from sqlalchemy.orm import Session
+from sqlalchemy import delete, func, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.time import utcnow
 from app.domain.models.form import Form
@@ -17,18 +19,18 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-def clear_data(db: Session):
-    """Briše sve postojeće podatke iz baze"""
-    logger.info("🗑️  Brisanje postojećih podataka...")
-    db.query(Submission).delete()
-    db.query(Form).delete()
-    db.commit()
-    logger.info("✅ Podaci obrisani")
+async def clear_data(db: AsyncSession):
+    """Delete all existing data from the database."""
+    logger.info("🗑️  Deleting existing data...")
+    await db.execute(delete(Submission))
+    await db.execute(delete(Form))
+    await db.commit()
+    logger.info("✅ Data deleted")
 
 
-def seed_forms(db: Session):
-    """Kreira test forme"""
-    logger.info("📝 Kreiranje test formi...")
+async def seed_forms(db: AsyncSession):
+    """Create test forms."""
+    logger.info("📝 Creating test forms...")
 
     forms = [
         Form(
@@ -297,18 +299,18 @@ def seed_forms(db: Session):
     ]
 
     db.add_all(forms)
-    db.commit()
-    logger.info(f"✅ Kreirano {len(forms)} formi")
+    await db.commit()
+    logger.info(f"✅ Created {len(forms)} forms")
 
 
-def seed_submissions(db: Session):
-    """Kreira test submissions"""
-    logger.info("📨 Kreiranje test submissions...")
+async def seed_submissions(db: AsyncSession):
+    """Create test submissions."""
+    logger.info("📨 Creating test submissions...")
 
     now = utcnow()
 
     submissions = [
-        # Submissions za Kontakt Formu (id=1)
+        # Submissions for the contact form (id=1)
         Submission(
             form_id=1,
             submitted_at=now - timedelta(hours=2),
@@ -336,7 +338,7 @@ def seed_submissions(db: Session):
                 "poruka": "Imam tehničko pitanje. Kako mogu da kontaktiram podršku?",
             },
         ),
-        # Submissions za Registracionu Formu (id=2)
+        # Submissions for the registration form (id=2)
         Submission(
             form_id=2,
             submitted_at=now - timedelta(hours=1),
@@ -361,7 +363,7 @@ def seed_submissions(db: Session):
                 "saglasnost": True,
             },
         ),
-        # Submissions za Anketu (id=3)
+        # Submissions for the survey (id=3)
         Submission(
             form_id=3,
             submitted_at=now - timedelta(minutes=30),
@@ -394,7 +396,7 @@ def seed_submissions(db: Session):
                 "preporuka": "da",
             },
         ),
-        # Submissions za Formu sa Pravilima (id=4)
+        # Submissions for the form with rules (id=4)
         Submission(
             form_id=4,
             submitted_at=now - timedelta(hours=1),
@@ -414,7 +416,7 @@ def seed_submissions(db: Session):
                 "pib": "123456789",
             },
         ),
-        # Submissions za Event Registraciju (id=5)
+        # Submissions for the event registration (id=5)
         Submission(
             form_id=5,
             submitted_at=now - timedelta(minutes=15),
@@ -455,50 +457,78 @@ def seed_submissions(db: Session):
     ]
 
     db.add_all(submissions)
-    db.commit()
-    logger.info(f"✅ Kreirano {len(submissions)} submissions")
+    await db.commit()
+    logger.info(f"✅ Created {len(submissions)} submissions")
+
+
+async def _count(db: AsyncSession, model) -> int:
+    return (await db.execute(select(func.count()).select_from(model))).scalar_one()
+
+
+async def reset_sequences(db: AsyncSession):
+    """
+    Forms are inserted with explicit IDs, so the Postgres sequence stays
+    behind them. Move the sequences to MAX(id) so the next INSERT doesn't fail.
+    """
+    for table in ("forms", "submissions"):
+        await db.execute(
+            text(
+                f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), "
+                f"COALESCE((SELECT MAX(id) FROM {table}), 0) + 1, false)"
+            )
+        )
+    await db.commit()
+
+
+async def _run_seed(clear: bool) -> None:
+    logger.info("🌱 Starting seed...")
+
+    async with SessionLocal() as db:
+        try:
+            if clear:
+                await clear_data(db)
+            elif await _count(db, Form) > 0:
+                logger.warning(
+                    "⚠️  The database already contains forms; the seed uses fixed IDs (1-5) "
+                    "and would fail on duplicates. Run `uv run seed --clear`."
+                )
+                return
+
+            await seed_forms(db)
+            await seed_submissions(db)
+            await reset_sequences(db)
+
+            # Show statistics
+            forms_count = await _count(db, Form)
+            submissions_count = await _count(db, Submission)
+
+            logger.info("=" * 60)
+            logger.info("🎉 Seed completed successfully!")
+            logger.info("📊 Statistics:")
+            logger.info(f"   - Forms: {forms_count}")
+            logger.info(f"   - Submissions: {submissions_count}")
+            logger.info("=" * 60)
+
+        except Exception as e:
+            logger.error(f"❌ Error during seed: {e!s}")
+            await db.rollback()
+            raise
 
 
 def run_seed(clear: bool = False):
     """
-    Pokreće seed process
+    Run the seed process (synchronous entry point for CLI scripts).
 
     Args:
-        clear: Ako je True, briše sve postojeće podatke pre seed-a
+        clear: If True, delete all existing data before seeding
     """
-    logger.info("🌱 Pokretanje seed procesa...")
-
-    db = SessionLocal()
-    try:
-        if clear:
-            clear_data(db)
-
-        seed_forms(db)
-        seed_submissions(db)
-
-        # Prikaži statistiku
-        forms_count = db.query(Form).count()
-        submissions_count = db.query(Submission).count()
-
-        logger.info("=" * 60)
-        logger.info("🎉 Seed završen uspešno!")
-        logger.info("📊 Statistika:")
-        logger.info(f"   - Forme: {forms_count}")
-        logger.info(f"   - Submissions: {submissions_count}")
-        logger.info("=" * 60)
-
-    except Exception as e:
-        logger.error(f"❌ Greška tokom seed-a: {e!s}")
-        db.rollback()
-        raise
-    finally:
-        db.close()
+    asyncio.run(_run_seed(clear))
 
 
 if __name__ == "__main__":
     import sys
 
-    # Prihvati --clear flag
+    # Accept the --clear flag
     clear = "--clear" in sys.argv
 
     run_seed(clear=clear)

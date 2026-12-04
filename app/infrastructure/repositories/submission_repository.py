@@ -8,6 +8,11 @@ from app.application.interfaces.submission_repository import ISubmissionReposito
 from app.domain.models.submission import Submission
 
 
+def _escape_like(value: str) -> str:
+    """Escape LIKE wildcards so the filter matches the value literally."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 class SubmissionRepository(ISubmissionRepository):
     def __init__(self, db_session: AsyncSession):
         self.session = db_session
@@ -34,7 +39,9 @@ class SubmissionRepository(ISubmissionRepository):
                     # JSONB-only property and does not exist on this generic
                     # JSON column.
                     query = query.filter(
-                        Submission.data[key].as_string().ilike(f"%{value}%")
+                        Submission.data[key]
+                        .as_string()
+                        .ilike(f"%{_escape_like(str(value))}%", escape="\\")
                     )
 
         query = query.order_by(Submission.submitted_at.desc())

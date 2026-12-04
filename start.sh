@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Pokretanje svih servisa u Dockeru
+# Start all services in Docker
 set -e
 
 docker compose up -d --build
 
-echo "Svi servisi su pokrenuti."
+echo "All services are up."
 echo "  API        : http://localhost:${API_PORT:-8000}"
-echo "  PostgreSQL : localhost:${DB_PORT:-5432}"
-echo "  pgAdmin    : http://localhost:${PGADMIN_PORT:-5050}"
+echo "  PostgreSQL : only inside the Docker network (db:5432), no persistent volume"
