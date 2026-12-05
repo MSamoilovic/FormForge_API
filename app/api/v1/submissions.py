@@ -16,7 +16,6 @@ router = APIRouter()
 
 def _ensure_can_read_submissions(db_form, user: User) -> None:
     """Only the form's owner (or a super_admin) may read its submissions.
-
     Owner-less forms belong to no one, so only a super_admin can read them.
     """
     if not can_manage_form(db_form, user):

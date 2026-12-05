@@ -4,7 +4,7 @@ Service for importing forms from Excel files.
 Supports:
 - Generating the Excel template
 - Parsing and validating Excel files
-- Converting to the FormSchemaCreate format
+- Converting to a FormDefinition
 """
 
 from io import BytesIO
@@ -13,7 +13,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from app.api.form_schema import FieldOption, FieldType, FormField, FormSchemaCreate
+from app.domain.form_definition import FieldOption, FieldType, FormDefinition, FormField
 
 # Allowed field types
 ALLOWED_FIELD_TYPES = {
@@ -173,17 +173,17 @@ class ExcelImportService:
 
     def parse_excel(
         self, file_content: bytes
-    ) -> tuple[bool, FormSchemaCreate | None, list[str]]:
+    ) -> tuple[bool, FormDefinition | None, list[str]]:
         """
-        Parse an Excel file and return a FormSchemaCreate or a list of errors.
+        Parse an Excel file and return a FormDefinition or a list of errors.
 
         Args:
             file_content: Contents of the Excel file as bytes
 
         Returns:
-            Tuple[bool, Optional[FormSchemaCreate], List[str]]:
+            Tuple[bool, Optional[FormDefinition], List[str]]:
                 - success: Whether parsing succeeded
-                - form: FormSchemaCreate on success, None otherwise
+                - form: FormDefinition on success, None otherwise
                 - errors: List of errors (empty on success)
         """
         errors = []
@@ -215,8 +215,8 @@ class ExcelImportService:
         if errors:
             return False, None, errors
 
-        # === Build FormSchemaCreate ===
-        form_schema = FormSchemaCreate(
+        # === Build the FormDefinition ===
+        form_schema = FormDefinition(
             name=form_data["name"],
             description=form_data.get("description"),
             fields=fields,
