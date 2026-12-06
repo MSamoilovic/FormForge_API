@@ -453,7 +453,8 @@ class ExcelImportService:
 
         return field, []
 
-    def _parse_options(self, options_str: str) -> list[FieldOption]:
+    @staticmethod
+    def _parse_options(options_str: str) -> list[FieldOption]:
         """Parse an options string into a list of FieldOption."""
         options = []
         parts = options_str.split(",")
@@ -467,7 +468,8 @@ class ExcelImportService:
 
     # --- Helper Methods ---
 
-    def _write_header_row(self, ws, headers: list[str]):
+    @staticmethod
+    def _write_header_row(ws, headers: list[str]):
         """Write a styled header row."""
         for col, header in enumerate(headers, start=1):
             cell = ws.cell(row=1, column=col, value=header)
@@ -476,19 +478,22 @@ class ExcelImportService:
             cell.alignment = HEADER_ALIGNMENT
             cell.border = THIN_BORDER
 
+    @staticmethod
     def _write_data_row(self, ws, row: int, values: list):
         """Write a data row."""
         for col, value in enumerate(values, start=1):
             cell = ws.cell(row=row, column=col, value=value)
             cell.border = THIN_BORDER
 
-    def _auto_column_width(self, ws, headers: list[str]):
+    @staticmethod
+    def _auto_column_width(ws, headers: list[str]):
         """Auto-size column widths."""
         for i, header in enumerate(headers, start=1):
             col_letter = get_column_letter(i)
             ws.column_dimensions[col_letter].width = max(15, len(header) + 5)
 
-    def _get_row_values(self, ws, row: int) -> list:
+    @staticmethod
+    def _get_row_values(ws, row: int) -> list:
         """Return the cell values of a row."""
         values = []
         for cell in ws[row]:

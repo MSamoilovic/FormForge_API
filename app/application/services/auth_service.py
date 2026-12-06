@@ -21,8 +21,8 @@ from app.core.security import (
     verify_password,
 )
 from app.core.time import utcnow
-from app.domain.models.api_key import KEY_PREFIX_LENGTH, APIKey, hash_api_key
-from app.domain.models.user import User, UserRole
+from app.domain.entities.api_key import KEY_PREFIX_LENGTH, APIKey, hash_api_key
+from app.domain.entities.user import User, UserRole
 
 
 class AuthService:

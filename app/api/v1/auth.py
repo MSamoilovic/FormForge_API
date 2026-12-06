@@ -21,7 +21,7 @@ from app.api.auth_schema import (
 from app.api.deps import get_auth_service
 from app.application.services.auth_service import AuthService
 from app.core.security import get_current_user
-from app.domain.models.user import User
+from app.domain.entities.user import User
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 

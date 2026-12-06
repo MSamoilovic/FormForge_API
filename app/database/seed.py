@@ -11,8 +11,8 @@ from sqlalchemy import delete, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.time import utcnow
-from app.domain.models.form import Form
-from app.domain.models.submission import Submission
+from app.domain.entities.form import Form
+from app.domain.entities.submission import Submission
 from app.infrastructure.database.session import SessionLocal
 
 logging.basicConfig(level=logging.INFO)

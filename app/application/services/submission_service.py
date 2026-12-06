@@ -5,7 +5,7 @@ from typing import Any
 
 from app.api.submission_schema import SubmissionCreate
 from app.application.interfaces.submission_repository import ISubmissionRepository
-from app.domain.models.submission import Submission
+from app.domain.entities.submission import Submission
 
 # A cell starting with one of these is evaluated as a formula by Excel,
 # LibreOffice and Google Sheets (OWASP "CSV Injection").

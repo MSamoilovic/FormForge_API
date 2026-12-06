@@ -5,7 +5,7 @@ from sqlalchemy.future import select
 
 from app.api.submission_schema import SubmissionCreate
 from app.application.interfaces.submission_repository import ISubmissionRepository
-from app.domain.models.submission import Submission
+from app.domain.entities.submission import Submission
 
 
 def _escape_like(value: str) -> str:

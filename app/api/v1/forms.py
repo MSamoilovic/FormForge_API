@@ -4,7 +4,7 @@ from app.api.deps import get_form_service
 from app.api.form_schema import FormSchemaCreate, FormSchemaResponse
 from app.application.services.form_service import FormService
 from app.core.security import require_scope
-from app.domain.models.user import User
+from app.domain.entities.user import User
 
 router = APIRouter()
 

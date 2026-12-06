@@ -2,8 +2,8 @@ from fastapi import HTTPException, status
 
 from app.api.form_schema import FormSchemaCreate
 from app.application.interfaces.form_repository import IFormRepository
-from app.domain.models.form import Form
-from app.domain.models.user import User, UserRole
+from app.domain.entities.form import Form
+from app.domain.entities.user import User, UserRole
 
 
 def can_manage_form(form: Form, user: User) -> bool:

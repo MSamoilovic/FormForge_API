@@ -10,13 +10,11 @@ from app.api.deps import get_excel_import_service
 from app.api.form_schema import FormSchemaCreate
 from app.application.services.excel_import_service import ExcelImportService
 from app.core.security import get_current_user
-from app.domain.models.user import User
+from app.domain.entities.user import User
 
 router = APIRouter(prefix="/forms/import", tags=["Form Import"])
 
-
 # --- Response Schemas ---
-
 
 class ImportSuccessResponse(BaseModel):
     """Response when the import succeeds."""

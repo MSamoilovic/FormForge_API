@@ -3,8 +3,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
 from app.application.interfaces.user_repository import IUserRepository
-from app.domain.models.api_key import APIKey
-from app.domain.models.user import User
+from app.domain.entities.api_key import APIKey
+from app.domain.entities.user import User
 
 
 class UserRepository(IUserRepository):

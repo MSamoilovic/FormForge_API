@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from typing import Any
 
 from app.api.submission_schema import SubmissionCreate
-from app.domain.models.submission import Submission
+from app.domain.entities.submission import Submission
 
 
 class ISubmissionRepository(ABC):

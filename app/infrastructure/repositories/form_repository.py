@@ -4,7 +4,7 @@ from sqlalchemy.future import select
 
 from app.api.form_schema import FormSchemaCreate
 from app.application.interfaces.form_repository import IFormRepository
-from app.domain.models.form import Form
+from app.domain.entities.form import Form
 
 
 class FormRepository(IFormRepository):

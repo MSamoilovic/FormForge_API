@@ -16,7 +16,7 @@ dotenv_path = os.path.join(os.path.dirname(__file__), "..", ".env")
 load_dotenv(dotenv_path=dotenv_path)
 
 from app.core.config import settings  # noqa: E402 (needs .env loaded first)
-from app.domain.models.base import Base  # noqa: E402
+from app.domain.entities.base import Base  # noqa: E402
 
 target_metadata = Base.metadata
 

@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 
-from app.domain.models.api_key import APIKey
-from app.domain.models.user import User
+from app.domain.entities.api_key import APIKey
+from app.domain.entities.user import User
 
 
 class IUserRepository(ABC):

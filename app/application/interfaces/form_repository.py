@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 
 from app.api.form_schema import FormSchemaCreate
-from app.domain.models.form import Form
+from app.domain.entities.form import Form
 
 
 class IFormRepository(ABC):

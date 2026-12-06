@@ -9,7 +9,7 @@ from app.api.submission_schema import SubmissionCreate, SubmissionResponse
 from app.application.services.form_service import FormService, can_manage_form
 from app.application.services.submission_service import SubmissionService
 from app.core.security import require_scope
-from app.domain.models.user import User
+from app.domain.entities.user import User
 
 router = APIRouter()
 

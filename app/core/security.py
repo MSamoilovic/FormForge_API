@@ -19,8 +19,8 @@ from sqlalchemy.future import select
 
 from app.core.config import settings
 from app.core.time import utcnow
-from app.domain.models.api_key import APIKey, APIKeyScope, hash_api_key
-from app.domain.models.user import User, UserRole
+from app.domain.entities.api_key import APIKey, APIKeyScope, hash_api_key
+from app.domain.entities.user import User, UserRole
 from app.infrastructure.database.session import get_db
 
 # HTTP Bearer security scheme
