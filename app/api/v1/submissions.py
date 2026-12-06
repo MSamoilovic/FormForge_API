@@ -4,9 +4,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from starlette.requests import Request
 from starlette.responses import StreamingResponse
 
-from app.api.deps import get_form_service, get_submission_service
+from app.api.deps import get_form_queries, get_submission_service
 from app.api.submission_schema import SubmissionCreate, SubmissionResponse
-from app.application.services.form_service import FormService, can_manage_form
+from app.application.forms.access import can_manage_form
+from app.application.forms.queries import FormQueryHandler
 from app.application.services.submission_service import SubmissionService
 from app.core.security import require_scope
 from app.domain.entities.user import User
@@ -33,11 +34,9 @@ async def create_submission_for_form(
     form_id: int,
     submission: SubmissionCreate,
     service: SubmissionService = Depends(get_submission_service),
-    form_service: FormService = Depends(get_form_service),
+    form_queries: FormQueryHandler = Depends(get_form_queries),
 ):
-    db_form = await form_service.get_form_by_id(form_id)
-    if not db_form:
-        raise HTTPException(status_code=404, detail="Form not found")
+    await form_queries.get(form_id)  # 404 if the form doesn't exist
 
     return await service.create_submission(form_id=form_id, submission_data=submission)
 
@@ -46,12 +45,10 @@ async def create_submission_for_form(
 async def read_submissions_for_form(
     form_id: int,
     service: SubmissionService = Depends(get_submission_service),
-    form_service: FormService = Depends(get_form_service),
+    form_queries: FormQueryHandler = Depends(get_form_queries),
     current_user: User = Depends(require_scope("read")),
 ):
-    db_form = await form_service.get_form_by_id(form_id)
-    if not db_form:
-        raise HTTPException(status_code=404, detail="Form not found")
+    db_form = await form_queries.get(form_id)
     _ensure_can_read_submissions(db_form, current_user)
 
     return await service.get_submissions_by_form_id(form_id)
@@ -62,12 +59,10 @@ async def export_form_submissions(
     form_id: int,
     request: Request,
     service: SubmissionService = Depends(get_submission_service),
-    form_service: FormService = Depends(get_form_service),
+    form_queries: FormQueryHandler = Depends(get_form_queries),
     current_user: User = Depends(require_scope("read")),
 ):
-    db_form = await form_service.get_form_by_id(form_id)
-    if not db_form:
-        raise HTTPException(status_code=404, detail="Form not found")
+    db_form = await form_queries.get(form_id)
     _ensure_can_read_submissions(db_form, current_user)
 
     # Only accept filters that name an actual field of this form. Any other

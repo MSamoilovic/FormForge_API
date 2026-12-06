@@ -479,7 +479,7 @@ class ExcelImportService:
             cell.border = THIN_BORDER
 
     @staticmethod
-    def _write_data_row(self, ws, row: int, values: list):
+    def _write_data_row(ws, row: int, values: list):
         """Write a data row."""
         for col, value in enumerate(values, start=1):
             cell = ws.cell(row=row, column=col, value=value)

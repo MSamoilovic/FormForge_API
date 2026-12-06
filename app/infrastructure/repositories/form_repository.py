@@ -1,8 +1,8 @@
+from collections.abc import Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
-from app.api.form_schema import FormSchemaCreate
 from app.application.interfaces.form_repository import IFormRepository
 from app.domain.entities.form import Form
 
@@ -15,42 +15,21 @@ class FormRepository(IFormRepository):
         result = await self.db.execute(select(Form).filter(Form.id == form_id))
         return result.scalar_one_or_none()
 
-    async def get_all(self) -> list[Form]:
-        result = await self.db.execute(select(Form))
-        return result.scalars().all()
-
-    async def get_by_owner(self, owner_id: int) -> list[Form]:
-        """Return all forms owned by the given user."""
-        # return self.db.query(Form).filter(Form.owner_id == owner_id).all()
+    async def get_by_owner(self, owner_id: int) -> Sequence[Form]:
         result = await self.db.execute(select(Form).filter(Form.owner_id == owner_id))
         return result.scalars().all()
 
-    async def create(
-        self, form_data: FormSchemaCreate, owner_id: int | None = None
-    ) -> Form:
-        db_form = Form(**form_data.model_dump(), owner_id=owner_id)
-        self.db.add(db_form)
+    async def add(self, form: Form) -> Form:
+        self.db.add(form)
         await self.db.commit()
-        await self.db.refresh(db_form)
-        return db_form
+        await self.db.refresh(form)
+        return form
 
-    async def update(self, form_id: int, form_data: FormSchemaCreate) -> Form | None:
-        db_form = await self.get_by_id(form_id)
-        if not db_form:
-            return None
-        update_data = form_data.model_dump(exclude_unset=True)
-        for key, value in update_data.items():
-            setattr(db_form, key, value)
-        self.db.add(db_form)
+    async def save(self, form: Form) -> Form:
         await self.db.commit()
-        await self.db.refresh(db_form)
-        return db_form
+        await self.db.refresh(form)
+        return form
 
-    async def delete(self, form_id: int) -> bool:
-        """Delete the form; return True on success."""
-        db_form = await self.get_by_id(form_id)
-        if not db_form:
-            return False
-        await self.db.delete(db_form)
+    async def delete(self, form: Form) -> None:
+        await self.db.delete(form)
         await self.db.commit()
-        return True

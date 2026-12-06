@@ -3,13 +3,14 @@ from functools import lru_cache
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.forms.commands import FormCommandHandler
+from app.application.forms.excel_import import ExcelImportService
+from app.application.forms.queries import FormQueryHandler
 from app.application.interfaces.form_repository import IFormRepository
 from app.application.interfaces.submission_repository import ISubmissionRepository
 from app.application.interfaces.user_repository import IUserRepository
 from app.application.services.ai_service import AIService
 from app.application.services.auth_service import AuthService
-from app.application.services.excel_import_service import ExcelImportService
-from app.application.services.form_service import FormService
 from app.application.services.submission_service import SubmissionService
 from app.infrastructure.database.session import get_db
 from app.infrastructure.repositories.form_repository import FormRepository
@@ -21,10 +22,16 @@ def get_form_repository(db: AsyncSession = Depends(get_db)) -> IFormRepository:
     return FormRepository(db)
 
 
-def get_form_service(
+def get_form_commands(
     repo: IFormRepository = Depends(get_form_repository),
-) -> FormService:
-    return FormService(repo)
+) -> FormCommandHandler:
+    return FormCommandHandler(repo)
+
+
+def get_form_queries(
+    repo: IFormRepository = Depends(get_form_repository),
+) -> FormQueryHandler:
+    return FormQueryHandler(repo)
 
 
 def get_submission_repository(
