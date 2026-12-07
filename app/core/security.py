@@ -1,24 +1,20 @@
 """
 Security module for authentication and authorization.
 
-Contains:
-- Password hashing (bcrypt)
-- JWT token creation and verification
-- Dependencies for FastAPI route protection
+Contains the FastAPI dependencies for route protection (JWT and API key).
+Password hashing lives in `app.core.passwords`, JWT handling in
+`app.core.tokens`.
 """
 
 from dataclasses import dataclass, field
-from datetime import timedelta
 
-import bcrypt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
-from app.core.config import settings
 from app.core.time import utcnow
+from app.core.tokens import TokenError, decode_token
 from app.domain.entities.api_key import APIKey, APIKeyScope, hash_api_key
 from app.domain.entities.user import User, UserRole
 from app.infrastructure.database.session import get_db
@@ -28,84 +24,6 @@ security = HTTPBearer()
 
 # API key security scheme (M2M authentication via the X-API-Key header)
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
-
-
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verifies that a plain password matches the hash."""
-    return bcrypt.checkpw(
-        plain_password.encode("utf-8"), hashed_password.encode("utf-8")
-    )
-
-
-def get_password_hash(password: str) -> str:
-    """Hashes a password using bcrypt."""
-    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
-
-
-# --- JWT Token Functions ---
-
-
-def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
-    """
-    Creates a JWT access token.
-
-    Args:
-        data: Payload encoded into the token (usually {"sub": user_id})
-        expires_delta: Optional custom expiration time
-
-    Returns:
-        Encoded JWT token string
-    """
-    to_encode = data.copy()
-
-    if expires_delta:
-        expire = utcnow() + expires_delta
-    else:
-        expire = utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-
-    to_encode.update({"exp": expire, "type": "access", "iat": utcnow()})
-
-    encoded_jwt = jwt.encode(
-        to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM
-    )
-    return encoded_jwt
-
-
-def create_refresh_token(data: dict) -> str:
-    """
-    Creates a JWT refresh token with a longer expiration time.
-
-    Args:
-        data: Payload encoded into the token
-
-    Returns:
-        Encoded JWT refresh token string
-    """
-    to_encode = data.copy()
-    expire = utcnow() + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
-
-    to_encode.update({"exp": expire, "type": "refresh", "iat": utcnow()})
-
-    encoded_jwt = jwt.encode(
-        to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM
-    )
-    return encoded_jwt
-
-
-def decode_token(token: str) -> dict:
-    """
-    Decodes and validates a JWT token.
-
-    Args:
-        token: JWT token string
-
-    Returns:
-        Decoded payload
-
-    Raises:
-        JWTError: If the token is invalid or expired
-    """
-    return jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
 
 
 # --- FastAPI Dependencies ---
@@ -144,7 +62,7 @@ async def get_current_user(
         if user_id is None:
             raise credentials_exception
 
-    except JWTError:
+    except TokenError:
         raise credentials_exception
 
     result = await db.execute(select(User).filter(User.id == int(user_id)))
@@ -248,7 +166,7 @@ async def get_auth_context(
                     user = result.scalar_one_or_none()
                     if user and user.is_active:
                         return AuthContext(user=user)
-        except JWTError:
+        except TokenError:
             pass
 
     # --- API key ---
@@ -327,5 +245,5 @@ async def get_current_user_optional(
 
         return None
 
-    except JWTError:
+    except TokenError:
         return None

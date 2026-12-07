@@ -38,6 +38,7 @@ packages = ["app"]
 
 [dependency-groups]
 dev = [
+    "import-linter>=2.17",
     "ruff>=0.17.6",
 ]
 
@@ -83,3 +84,32 @@ extend-immutable-calls = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
+
+# Layer rules (docs/architecture-refactor.md, Phase 5). Run: uv run lint-imports
+[tool.importlinter]
+root_package = "app"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Inner layers do not depend on the API layer"
+type = "forbidden"
+source_modules = ["app.domain", "app.application", "app.infrastructure"]
+forbidden_modules = ["app.api"]
+
+[[tool.importlinter.contracts]]
+name = "Domain does not depend on outer layers"
+type = "forbidden"
+source_modules = ["app.domain"]
+forbidden_modules = ["app.application", "app.infrastructure", "app.api"]
+
+[[tool.importlinter.contracts]]
+name = "Application does not import the web framework"
+type = "forbidden"
+source_modules = ["app.application"]
+forbidden_modules = ["fastapi", "starlette"]
+
+[[tool.importlinter.contracts]]
+name = "Application modules are independent"
+type = "independence"
+modules = ["app.application.forms", "app.application.submissions", "app.application.auth"]
+ignore_imports = ["app.application.submissions.* -> app.application.forms.access"]

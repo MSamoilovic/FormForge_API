@@ -8,8 +8,6 @@ from dataclasses import dataclass
 from datetime import timedelta
 from secrets import token_urlsafe
 
-from jose import JWTError
-
 from app.application.auth.results import AuthResult, CreatedAPIKey, TokenPair
 from app.application.errors import (
     BusinessRuleError,
@@ -20,14 +18,14 @@ from app.application.errors import (
     PermissionDeniedError,
 )
 from app.application.interfaces.user_repository import IUserRepository
-from app.core.security import (
+from app.core.passwords import get_password_hash, verify_password
+from app.core.time import utcnow
+from app.core.tokens import (
+    TokenError,
     create_access_token,
     create_refresh_token,
     decode_token,
-    get_password_hash,
-    verify_password,
 )
-from app.core.time import utcnow
 from app.domain.entities.api_key import (
     KEY_PREFIX_LENGTH,
     APIKey,
@@ -128,7 +126,7 @@ class AuthCommandHandler:
         """
         try:
             payload = decode_token(cmd.refresh_token)
-        except JWTError:
+        except TokenError:
             raise InvalidTokenError("Invalid or expired refresh token") from None
 
         if payload.get("type") != "refresh":
