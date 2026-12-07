@@ -1,10 +1,16 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
-from app.api.deps import get_form_service
+from app.api.deps import get_form_commands, get_form_queries
 from app.api.form_schema import FormSchemaCreate, FormSchemaResponse
-from app.application.services.form_service import FormService
+from app.application.forms.commands import (
+    CreateFormCommand,
+    DeleteFormCommand,
+    FormCommandHandler,
+    UpdateFormCommand,
+)
+from app.application.forms.queries import FormQueryHandler
 from app.core.security import require_scope
-from app.domain.models.user import User
+from app.domain.entities.user import User
 
 router = APIRouter()
 
@@ -18,7 +24,7 @@ router = APIRouter()
 )
 async def create_form(
     form: FormSchemaCreate,
-    service: FormService = Depends(get_form_service),
+    commands: FormCommandHandler = Depends(get_form_commands),
     current_user: User = Depends(require_scope("write")),
 ):
     """
@@ -27,13 +33,15 @@ async def create_form(
     Requires authentication (JWT or an API key with the 'write' scope);
     the form is owned by the user who creates it.
     """
-    return await service.create_form(form, owner_id=current_user.id)
+    return await commands.create(
+        CreateFormCommand(definition=form, owner_id=current_user.id)
+    )
 
 
 @router.get("", response_model=list[FormSchemaResponse])
 @router.get("/", response_model=list[FormSchemaResponse], include_in_schema=False)
 async def read_forms(
-    service: FormService = Depends(get_form_service),
+    queries: FormQueryHandler = Depends(get_form_queries),
     current_user: User = Depends(require_scope("read")),
 ):
     """
@@ -41,27 +49,26 @@ async def read_forms(
 
     Requires authentication (JWT or an API key with the 'read' scope).
     """
-    return await service.get_forms_by_owner(current_user.id)
+    return await queries.list_owned_by(current_user)
 
 
 @router.get("/{form_id}", response_model=FormSchemaResponse)
-async def read_form(form_id: int, service: FormService = Depends(get_form_service)):
+async def read_form(
+    form_id: int, queries: FormQueryHandler = Depends(get_form_queries)
+):
     """
     Return a form by ID.
 
     Forms are publicly readable (needed so they can be filled in).
     """
-    db_form = await service.get_form_by_id(form_id)
-    if db_form is None:
-        raise HTTPException(status_code=404, detail="Form not found")
-    return db_form
+    return await queries.get(form_id)
 
 
 @router.put("/{form_id}", response_model=FormSchemaResponse, status_code=200)
 async def update_form(
     form_id: int,
     form: FormSchemaCreate,
-    service: FormService = Depends(get_form_service),
+    commands: FormCommandHandler = Depends(get_form_commands),
     current_user: User = Depends(require_scope("write")),
 ):
     """
@@ -70,13 +77,18 @@ async def update_form(
     Requires authentication (JWT or an API key with the 'write' scope);
     only the form's owner can update it.
     """
-    return await service.update_form(form_id=form_id, form_data=form, user=current_user)
+    command = UpdateFormCommand(
+        form_id=form_id,
+        definition=form,
+        changed_fields=frozenset(form.model_fields_set),
+    )
+    return await commands.update(command, actor=current_user)
 
 
 @router.delete("/{form_id}", status_code=204)
 async def delete_form_endpoint(
     form_id: int,
-    service: FormService = Depends(get_form_service),
+    commands: FormCommandHandler = Depends(get_form_commands),
     current_user: User = Depends(require_scope("delete")),
 ):
     """
@@ -85,4 +97,4 @@ async def delete_form_endpoint(
     Requires authentication (JWT or an API key with the 'delete' scope);
     only the form's owner can delete it.
     """
-    await service.delete_form(form_id=form_id, user=current_user)
+    await commands.delete(DeleteFormCommand(form_id=form_id), actor=current_user)

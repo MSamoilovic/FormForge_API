@@ -4,7 +4,7 @@ Service for importing forms from Excel files.
 Supports:
 - Generating the Excel template
 - Parsing and validating Excel files
-- Converting to the FormSchemaCreate format
+- Converting to a FormDefinition
 """
 
 from io import BytesIO
@@ -13,7 +13,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from app.api.form_schema import FieldOption, FieldType, FormField, FormSchemaCreate
+from app.domain.form_definition import FieldOption, FieldType, FormDefinition, FormField
 
 # Allowed field types
 ALLOWED_FIELD_TYPES = {
@@ -173,17 +173,17 @@ class ExcelImportService:
 
     def parse_excel(
         self, file_content: bytes
-    ) -> tuple[bool, FormSchemaCreate | None, list[str]]:
+    ) -> tuple[bool, FormDefinition | None, list[str]]:
         """
-        Parse an Excel file and return a FormSchemaCreate or a list of errors.
+        Parse an Excel file and return a FormDefinition or a list of errors.
 
         Args:
             file_content: Contents of the Excel file as bytes
 
         Returns:
-            Tuple[bool, Optional[FormSchemaCreate], List[str]]:
+            Tuple[bool, Optional[FormDefinition], List[str]]:
                 - success: Whether parsing succeeded
-                - form: FormSchemaCreate on success, None otherwise
+                - form: FormDefinition on success, None otherwise
                 - errors: List of errors (empty on success)
         """
         errors = []
@@ -215,8 +215,8 @@ class ExcelImportService:
         if errors:
             return False, None, errors
 
-        # === Build FormSchemaCreate ===
-        form_schema = FormSchemaCreate(
+        # === Build the FormDefinition ===
+        form_schema = FormDefinition(
             name=form_data["name"],
             description=form_data.get("description"),
             fields=fields,
@@ -453,7 +453,8 @@ class ExcelImportService:
 
         return field, []
 
-    def _parse_options(self, options_str: str) -> list[FieldOption]:
+    @staticmethod
+    def _parse_options(options_str: str) -> list[FieldOption]:
         """Parse an options string into a list of FieldOption."""
         options = []
         parts = options_str.split(",")
@@ -467,7 +468,8 @@ class ExcelImportService:
 
     # --- Helper Methods ---
 
-    def _write_header_row(self, ws, headers: list[str]):
+    @staticmethod
+    def _write_header_row(ws, headers: list[str]):
         """Write a styled header row."""
         for col, header in enumerate(headers, start=1):
             cell = ws.cell(row=1, column=col, value=header)
@@ -476,19 +478,22 @@ class ExcelImportService:
             cell.alignment = HEADER_ALIGNMENT
             cell.border = THIN_BORDER
 
-    def _write_data_row(self, ws, row: int, values: list):
+    @staticmethod
+    def _write_data_row(ws, row: int, values: list):
         """Write a data row."""
         for col, value in enumerate(values, start=1):
             cell = ws.cell(row=row, column=col, value=value)
             cell.border = THIN_BORDER
 
-    def _auto_column_width(self, ws, headers: list[str]):
+    @staticmethod
+    def _auto_column_width(ws, headers: list[str]):
         """Auto-size column widths."""
         for i, header in enumerate(headers, start=1):
             col_letter = get_column_letter(i)
             ws.column_dimensions[col_letter].width = max(15, len(header) + 5)
 
-    def _get_row_values(self, ws, row: int) -> list:
+    @staticmethod
+    def _get_row_values(ws, row: int) -> list:
         """Return the cell values of a row."""
         values = []
         for cell in ws[row]:

@@ -7,8 +7,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from app.domain.models.api_key import APIKeyScope
-from app.domain.models.user import UserRole
+from app.domain.entities.api_key import APIKeyScope
+from app.domain.entities.user import UserRole
 
 # Shared validators
 

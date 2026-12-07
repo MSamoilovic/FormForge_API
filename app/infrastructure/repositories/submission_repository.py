@@ -1,11 +1,10 @@
-from typing import Any
+from collections.abc import Mapping, Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
-from app.api.submission_schema import SubmissionCreate
 from app.application.interfaces.submission_repository import ISubmissionRepository
-from app.domain.models.submission import Submission
+from app.domain.entities.submission import Submission
 
 
 def _escape_like(value: str) -> str:
@@ -17,18 +16,15 @@ class SubmissionRepository(ISubmissionRepository):
     def __init__(self, db_session: AsyncSession):
         self.session = db_session
 
-    async def create(
-        self, form_id: int, submission_data: SubmissionCreate
-    ) -> Submission:
-        db_submission = Submission(form_id=form_id, data=submission_data.data)
-        self.session.add(db_submission)
+    async def add(self, submission: Submission) -> Submission:
+        self.session.add(submission)
         await self.session.commit()
-        await self.session.refresh(db_submission)
-        return db_submission
+        await self.session.refresh(submission)
+        return submission
 
     async def get_all_by_form_id(
-        self, form_id: int, filters: dict[str, Any] = None
-    ) -> list[type[Submission]]:
+        self, form_id: int, filters: Mapping[str, str] | None = None
+    ) -> Sequence[Submission]:
         query = select(Submission).filter(Submission.form_id == form_id)
 
         if filters:
@@ -47,14 +43,3 @@ class SubmissionRepository(ISubmissionRepository):
         query = query.order_by(Submission.submitted_at.desc())
         result = await self.session.execute(query)
         return result.scalars().all()
-
-    async def get_by_id(self, submission_id: int) -> Submission | None:
-        pass
-
-    async def update(
-        self, submission_id: int, submission_data: SubmissionCreate
-    ) -> Submission | None:
-        pass
-
-    async def delete(self, submission_id: int) -> Submission | None:
-        pass

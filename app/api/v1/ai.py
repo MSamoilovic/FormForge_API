@@ -10,7 +10,7 @@ from app.api.form_schema import FormSchemaCreate
 from app.application.services.ai_service import AIService
 from app.core.config import settings
 from app.core.rate_limit import SlidingWindowLimiter, rate_limit_per_user
-from app.domain.models.user import User
+from app.domain.entities.user import User
 
 logger = logging.getLogger(__name__)
 

@@ -2,22 +2,19 @@
 API endpoints for importing forms from Excel files.
 """
 
-
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
 from app.api.deps import get_excel_import_service
 from app.api.form_schema import FormSchemaCreate
-from app.application.services.excel_import_service import ExcelImportService
+from app.application.forms.excel_import import ExcelImportService
 from app.core.security import get_current_user
-from app.domain.models.user import User
+from app.domain.entities.user import User
 
 router = APIRouter(prefix="/forms/import", tags=["Form Import"])
 
-
 # --- Response Schemas ---
-
 
 class ImportSuccessResponse(BaseModel):
     """Response when the import succeeds."""
@@ -63,7 +60,7 @@ async def _read_xlsx_upload(file: UploadFile) -> bytes:
 async def _parse_upload(file: UploadFile, service: ExcelImportService):
     """Shared parse flow: read, parse, and return the success or 400 error response."""
     content = await _read_xlsx_upload(file)
-    success, form_schema, errors = service.parse_excel(content)
+    success, definition, errors = service.parse_excel(content)
 
     if not success:
         return JSONResponse(
@@ -73,7 +70,7 @@ async def _parse_upload(file: UploadFile, service: ExcelImportService):
 
     return ImportSuccessResponse(
         message="Excel parsed successfully. Use this data to create the form.",
-        form=form_schema,
+        form=FormSchemaCreate.model_validate(definition, from_attributes=True),
     )
 
 

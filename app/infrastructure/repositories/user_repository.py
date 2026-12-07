@@ -1,10 +1,11 @@
+from collections.abc import Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
 from app.application.interfaces.user_repository import IUserRepository
-from app.domain.models.api_key import APIKey
-from app.domain.models.user import User
+from app.domain.entities.api_key import APIKey
+from app.domain.entities.user import User
 
 
 class UserRepository(IUserRepository):
@@ -30,7 +31,7 @@ class UserRepository(IUserRepository):
         )
         return result.scalar_one_or_none()
 
-    async def create(self, user: User) -> User:
+    async def add(self, user: User) -> User:
         self.db.add(user)
         await self.db.commit()
         await self.db.refresh(user)
@@ -45,11 +46,11 @@ class UserRepository(IUserRepository):
         result = await self.db.execute(select(APIKey).filter(APIKey.id == key_id))
         return result.scalar_one_or_none()
 
-    async def get_api_keys_by_user_id(self, user_id: int) -> list[APIKey]:
+    async def get_api_keys_by_user_id(self, user_id: int) -> Sequence[APIKey]:
         result = await self.db.execute(select(APIKey).filter(APIKey.user_id == user_id))
         return result.scalars().all()
 
-    async def create_api_key(self, api_key: APIKey) -> APIKey:
+    async def add_api_key(self, api_key: APIKey) -> APIKey:
         self.db.add(api_key)
         await self.db.commit()
         await self.db.refresh(api_key)

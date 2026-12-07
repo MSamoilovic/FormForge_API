@@ -18,12 +18,52 @@ from app.api.auth_schema import (
     UserUpdate,
     UserWithTokenResponse,
 )
-from app.api.deps import get_auth_service
-from app.application.services.auth_service import AuthService
+from app.api.deps import get_auth_commands, get_auth_queries
+from app.application.auth.commands import (
+    AuthCommandHandler,
+    ChangePasswordCommand,
+    CreateAPIKeyCommand,
+    LoginCommand,
+    RefreshTokenCommand,
+    RegisterUserCommand,
+    RevokeAPIKeyCommand,
+    UpdateProfileCommand,
+)
+from app.application.auth.queries import AuthQueryHandler
+from app.application.auth.results import AuthResult, CreatedAPIKey, TokenPair
 from app.core.security import get_current_user
-from app.domain.models.user import User
+from app.domain.entities.user import User
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+# --- Result -> response mapping ---
+
+
+def _to_token_response(tokens: TokenPair) -> TokenResponse:
+    return TokenResponse(
+        access_token=tokens.access_token, refresh_token=tokens.refresh_token
+    )
+
+
+def _to_user_with_tokens(result: AuthResult) -> UserWithTokenResponse:
+    return UserWithTokenResponse(
+        access_token=result.tokens.access_token,
+        refresh_token=result.tokens.refresh_token,
+        user=UserResponse.model_validate(result.user),
+    )
+
+
+def _to_api_key_created(created: CreatedAPIKey) -> APIKeyCreatedResponse:
+    api_key = created.api_key
+    return APIKeyCreatedResponse(
+        id=api_key.id,
+        key=created.plaintext_key,
+        key_prefix=api_key.key_prefix,
+        name=api_key.name,
+        scopes=api_key.scopes,
+        expires_at=api_key.expires_at,
+    )
 
 
 # --- Registration & Login ---
@@ -37,7 +77,8 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
     description="Create a new user account and return authentication tokens.",
 )
 async def register(
-    user_data: UserRegister, service: AuthService = Depends(get_auth_service)
+    user_data: UserRegister,
+    commands: AuthCommandHandler = Depends(get_auth_commands),
 ):
     """
     Register a new user.
@@ -47,7 +88,15 @@ async def register(
     - **password**: Min 8 characters; must contain an uppercase letter, a lowercase letter, and a digit
     - **full_name**: Optional, the user's full name
     """
-    return await service.register_user(user_data)
+    result = await commands.register(
+        RegisterUserCommand(
+            email=user_data.email,
+            username=user_data.username,
+            password=user_data.password,
+            full_name=user_data.full_name,
+        )
+    )
+    return _to_user_with_tokens(result)
 
 
 @router.post(
@@ -57,7 +106,8 @@ async def register(
     description="Authenticate user with email or username and return access and refresh tokens.",
 )
 async def login(
-    login_data: UserLogin, service: AuthService = Depends(get_auth_service)
+    login_data: UserLogin,
+    commands: AuthCommandHandler = Depends(get_auth_commands),
 ):
     """
     Log a user in with email/username and password.
@@ -67,7 +117,10 @@ async def login(
 
     Returns an access token (short-lived) and a refresh token (long-lived).
     """
-    return await service.login_user(login_data)
+    result = await commands.login(
+        LoginCommand(login=login_data.login, password=login_data.password)
+    )
+    return _to_user_with_tokens(result)
 
 
 @router.post(
@@ -77,7 +130,8 @@ async def login(
     description="Use refresh token to get a new access token.",
 )
 async def refresh_token(
-    token_data: TokenRefresh, service: AuthService = Depends(get_auth_service)
+    token_data: TokenRefresh,
+    commands: AuthCommandHandler = Depends(get_auth_commands),
 ):
     """
     Refresh the access token using a refresh token.
@@ -85,7 +139,10 @@ async def refresh_token(
     Used when the access token expires, to get a new one
     without re-entering the password.
     """
-    return await service.refresh_access_token(token_data.refresh_token)
+    tokens = await commands.refresh(
+        RefreshTokenCommand(refresh_token=token_data.refresh_token)
+    )
+    return _to_token_response(tokens)
 
 
 # --- Current User Profile ---
@@ -115,7 +172,7 @@ async def get_me(current_user: User = Depends(get_current_user)):
 async def update_me(
     update_data: UserUpdate,
     current_user: User = Depends(get_current_user),
-    service: AuthService = Depends(get_auth_service),
+    commands: AuthCommandHandler = Depends(get_auth_commands),
 ):
     """
     Update the current user's profile.
@@ -124,11 +181,10 @@ async def update_me(
     - **full_name**: Full name
     - **username**: Username (must be unique)
     """
-    return await service.update_profile(
-        user=current_user,
-        full_name=update_data.full_name,
-        username=update_data.username,
+    command = UpdateProfileCommand(
+        full_name=update_data.full_name, username=update_data.username
     )
+    return await commands.update_profile(command, actor=current_user)
 
 
 @router.post(
@@ -140,7 +196,7 @@ async def update_me(
 async def change_password(
     password_data: PasswordChange,
     current_user: User = Depends(get_current_user),
-    service: AuthService = Depends(get_auth_service),
+    commands: AuthCommandHandler = Depends(get_auth_commands),
 ):
     """
     Change the current user's password.
@@ -148,11 +204,11 @@ async def change_password(
     - **old_password**: Current password, for verification
     - **new_password**: New password (min 8 characters; must contain an uppercase letter, a lowercase letter, and a digit)
     """
-    await service.change_password(
-        user=current_user,
+    command = ChangePasswordCommand(
         old_password=password_data.old_password,
         new_password=password_data.new_password,
     )
+    await commands.change_password(command, actor=current_user)
     return MessageResponse(message="Password changed successfully")
 
 
@@ -169,7 +225,7 @@ async def change_password(
 async def create_api_key(
     key_data: APIKeyCreate,
     current_user: User = Depends(get_current_user),
-    service: AuthService = Depends(get_auth_service),
+    commands: AuthCommandHandler = Depends(get_auth_commands),
 ):
     """
     Create a new API key for programmatic access.
@@ -180,7 +236,13 @@ async def create_api_key(
     - **scopes**: List of permissions (read, write, delete)
     - **expires_in_days**: Optional, how many days the key is valid (1-365)
     """
-    return await service.create_api_key(current_user, key_data)
+    command = CreateAPIKeyCommand(
+        name=key_data.name,
+        scopes=tuple(key_data.scopes),
+        expires_in_days=key_data.expires_in_days,
+    )
+    created = await commands.create_api_key(command, actor=current_user)
+    return _to_api_key_created(created)
 
 
 @router.get(
@@ -191,14 +253,14 @@ async def create_api_key(
 )
 async def list_api_keys(
     current_user: User = Depends(get_current_user),
-    service: AuthService = Depends(get_auth_service),
+    queries: AuthQueryHandler = Depends(get_auth_queries),
 ):
     """
     List all API keys of the current user.
 
     Does not return the keys themselves, only their metadata.
     """
-    return await service.list_api_keys(current_user)
+    return await queries.list_api_keys(current_user)
 
 
 @router.delete(
@@ -210,12 +272,14 @@ async def list_api_keys(
 async def revoke_api_key(
     key_id: int,
     current_user: User = Depends(get_current_user),
-    service: AuthService = Depends(get_auth_service),
+    commands: AuthCommandHandler = Depends(get_auth_commands),
 ):
     """
     Deactivate an API key.
 
     A deactivated key can no longer be used for authentication.
     """
-    await service.revoke_api_key(current_user, key_id)
+    await commands.revoke_api_key(
+        RevokeAPIKeyCommand(key_id=key_id), actor=current_user
+    )
     return MessageResponse(message="API key revoked successfully")

@@ -1,33 +1,21 @@
 from abc import ABC, abstractmethod
-from typing import Any
+from collections.abc import Mapping, Sequence
 
-from app.api.submission_schema import SubmissionCreate
-from app.domain.models.submission import Submission
+from app.domain.entities.submission import Submission
 
 
 class ISubmissionRepository(ABC):
     @abstractmethod
-    async def create(
-        self, form_id: int, submission_data: SubmissionCreate
-    ) -> Submission:
-        pass
+    async def add(self, submission: Submission) -> Submission:
+        """Persist a new submission and return it with its id and timestamp."""
 
     @abstractmethod
     async def get_all_by_form_id(
-        self, form_id: int, filters: dict[str, Any] = None
-    ) -> list[type[Submission]]:
-        pass
+        self, form_id: int, filters: Mapping[str, str] | None = None
+    ) -> Sequence[Submission]:
+        """Return the form's submissions, newest first.
 
-    @abstractmethod
-    async def get_by_id(self, submission_id: int) -> Submission | None:
-        pass
-
-    @abstractmethod
-    async def update(
-        self, submission_id: int, submission_data: SubmissionCreate
-    ) -> Submission | None:
-        pass
-
-    @abstractmethod
-    async def delete(self, submission_id: int) -> Submission | None:
-        pass
+        Each filter is a case-insensitive "contains" match on that key of
+        `data`; empty values are skipped. The caller decides which keys are
+        allowed.
+        """

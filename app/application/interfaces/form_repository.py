@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 
-from app.api.form_schema import FormSchemaCreate
-from app.domain.models.form import Form
+from app.domain.entities.form import Form
 
 
 class IFormRepository(ABC):
@@ -10,23 +10,17 @@ class IFormRepository(ABC):
         pass
 
     @abstractmethod
-    async def get_all(self) -> list[Form]:
-        pass
-
-    @abstractmethod
-    async def get_by_owner(self, owner_id: int) -> list[Form]:
+    async def get_by_owner(self, owner_id: int) -> Sequence[Form]:
         """Return all forms owned by the given user."""
 
     @abstractmethod
-    async def create(
-        self, form_data: FormSchemaCreate, owner_id: int | None = None
-    ) -> Form:
-        """Create a new form."""
+    async def add(self, form: Form) -> Form:
+        """Persist a new form and return it with its generated id."""
 
     @abstractmethod
-    async def update(self, form_id: int, form_data: FormSchemaCreate) -> Form | None:
-        """Update an existing form."""
+    async def save(self, form: Form) -> Form:
+        """Commit changes made to an existing form."""
 
     @abstractmethod
-    async def delete(self, form_id: int) -> bool:
-        """Delete the form; return True on success, False if the form does not exist."""
+    async def delete(self, form: Form) -> None:
+        """Delete the form (its submissions go with it)."""
