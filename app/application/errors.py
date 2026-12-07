@@ -21,3 +21,19 @@ class NotFoundError(ApplicationError):
 
 class PermissionDeniedError(ApplicationError):
     """The actor is not allowed to perform the operation."""
+
+
+class ConflictError(ApplicationError):
+    """The operation would duplicate something that must be unique."""
+
+
+class BusinessRuleError(ApplicationError):
+    """The request is well-formed but a business rule forbids it."""
+
+
+class InvalidCredentialsError(ApplicationError):
+    """Login with a wrong identifier or password."""
+
+
+class InvalidTokenError(ApplicationError):
+    """A token is malformed, expired, of the wrong type or for an unusable user."""

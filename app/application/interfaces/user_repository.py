@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 
 from app.domain.entities.api_key import APIKey
 from app.domain.entities.user import User
@@ -22,8 +23,8 @@ class IUserRepository(ABC):
         """Find a user by email OR username (for login)."""
 
     @abstractmethod
-    async def create(self, user: User) -> User:
-        pass
+    async def add(self, user: User) -> User:
+        """Persist a new user and return it with its generated id."""
 
     @abstractmethod
     async def save(self, user: User) -> User:
@@ -34,13 +35,13 @@ class IUserRepository(ABC):
         pass
 
     @abstractmethod
-    async def get_api_keys_by_user_id(self, user_id: int) -> list[APIKey]:
+    async def get_api_keys_by_user_id(self, user_id: int) -> Sequence[APIKey]:
         pass
 
     @abstractmethod
-    async def create_api_key(self, api_key: APIKey) -> APIKey:
-        pass
+    async def add_api_key(self, api_key: APIKey) -> APIKey:
+        """Persist a new API key and return it with its generated id."""
 
     @abstractmethod
     async def save_api_key(self, api_key: APIKey) -> None:
-        pass
+        """Commit changes to an existing API key."""
