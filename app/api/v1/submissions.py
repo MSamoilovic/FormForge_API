@@ -1,28 +1,23 @@
 import io
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from starlette.requests import Request
 from starlette.responses import StreamingResponse
 
-from app.api.deps import get_form_queries, get_submission_service
+from app.api.deps import get_submission_commands, get_submission_queries
 from app.api.submission_schema import SubmissionCreate, SubmissionResponse
-from app.application.forms.access import can_manage_form
-from app.application.forms.queries import FormQueryHandler
-from app.application.services.submission_service import SubmissionService
+from app.application.submissions.commands import (
+    SubmissionCommandHandler,
+    SubmitResponseCommand,
+)
+from app.application.submissions.queries import (
+    ListSubmissionsQuery,
+    SubmissionQueryHandler,
+)
 from app.core.security import require_scope
 from app.domain.entities.user import User
 
 router = APIRouter()
-
-
-def _ensure_can_read_submissions(db_form, user: User) -> None:
-    """Only the form's owner (or a super_admin) may read its submissions.
-    Owner-less forms belong to no one, so only a super_admin can read them.
-    """
-    if not can_manage_form(db_form, user):
-        raise HTTPException(
-            status_code=403, detail="Not authorized to access this form's submissions"
-        )
 
 
 @router.post(
@@ -33,57 +28,33 @@ def _ensure_can_read_submissions(db_form, user: User) -> None:
 async def create_submission_for_form(
     form_id: int,
     submission: SubmissionCreate,
-    service: SubmissionService = Depends(get_submission_service),
-    form_queries: FormQueryHandler = Depends(get_form_queries),
+    commands: SubmissionCommandHandler = Depends(get_submission_commands),
 ):
-    await form_queries.get(form_id)  # 404 if the form doesn't exist
-
-    return await service.create_submission(form_id=form_id, submission_data=submission)
+    return await commands.submit(
+        SubmitResponseCommand(form_id=form_id, data=submission.data)
+    )
 
 
 @router.get("/{form_id}", response_model=list[SubmissionResponse])
 async def read_submissions_for_form(
     form_id: int,
-    service: SubmissionService = Depends(get_submission_service),
-    form_queries: FormQueryHandler = Depends(get_form_queries),
+    queries: SubmissionQueryHandler = Depends(get_submission_queries),
     current_user: User = Depends(require_scope("read")),
 ):
-    db_form = await form_queries.get(form_id)
-    _ensure_can_read_submissions(db_form, current_user)
-
-    return await service.get_submissions_by_form_id(form_id)
+    return await queries.list(ListSubmissionsQuery(form_id=form_id), actor=current_user)
 
 
 @router.get("/{form_id}/export", response_class=StreamingResponse)
 async def export_form_submissions(
     form_id: int,
     request: Request,
-    service: SubmissionService = Depends(get_submission_service),
-    form_queries: FormQueryHandler = Depends(get_form_queries),
+    queries: SubmissionQueryHandler = Depends(get_submission_queries),
     current_user: User = Depends(require_scope("read")),
 ):
-    db_form = await form_queries.get(form_id)
-    _ensure_can_read_submissions(db_form, current_user)
-
-    # Only accept filters that name an actual field of this form. Any other
-    # query param is ignored, so arbitrary keys can't be injected into the
-    # JSON lookup.
-    allowed_keys = {field["id"] for field in (db_form.fields or []) if "id" in field}
-    filters = {
-        key: value for key, value in request.query_params.items() if key in allowed_keys
-    }
-
-    submissions = await service.get_submissions_by_form_id(
-        form_id=form_id, filters=filters
-    )
-
-    if not submissions:
-        raise HTTPException(
-            status_code=404, detail="No submissions found for the given criteria."
-        )
-
-    field_ids = [field["id"] for field in (db_form.fields or []) if "id" in field]
-    csv_content = service.to_csv(submissions, field_ids)
+    # Every query param is passed on as a filter candidate; the handler keeps
+    # only those that name a field of the form.
+    query = ListSubmissionsQuery(form_id=form_id, filters=dict(request.query_params))
+    csv_content = await queries.export_csv(query, actor=current_user)
 
     return StreamingResponse(
         io.StringIO(csv_content),
