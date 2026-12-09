@@ -38,7 +38,11 @@ packages = ["app"]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.28.1",
     "import-linter>=2.17",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
 ]
 
@@ -113,3 +117,19 @@ name = "Application modules are independent"
 type = "independence"
 modules = ["app.application.forms", "app.application.submissions", "app.application.auth"]
 ignore_imports = ["app.application.submissions.* -> app.application.forms.access"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+# One event loop for the whole run: the SQLAlchemy engine is module-global and
+# its pooled connections belong to the loop that opened them.
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+markers = [
+    "e2e: end-to-end over HTTP against a throwaway PostgreSQL database (deselect with -m 'not e2e')",
+]
+addopts = "--strict-markers"
+
+[tool.coverage.run]
+source = ["app"]
