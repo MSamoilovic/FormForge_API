@@ -2020,7 +2020,7 @@
     ]
    },
    "post": {
-    "description": "Create a new form.\n\nRequires authentication (JWT or an API key with the 'write' scope);\nthe form is owned by the user who creates it.",
+    "description": "Create a new form.\n\nRequires authentication (JWT or an API key with the 'write' scope) and\na role other than `viewer`; the form is owned by the user who creates it.",
     "operationId": "create_form_api_forms_post",
     "requestBody": {
      "content": {
@@ -2194,7 +2194,7 @@
   },
   "/api/forms/{form_id}": {
    "delete": {
-    "description": "Delete a form.\n\nRequires authentication (JWT or an API key with the 'delete' scope);\nonly the form's owner can delete it.",
+    "description": "Delete a form.\n\nRequires authentication (JWT or an API key with the 'delete' scope);\nonly the form's owner can delete it, and not with the `viewer` role.",
     "operationId": "delete_form_endpoint_api_forms__form_id__delete",
     "parameters": [
      {
@@ -2277,7 +2277,7 @@
     ]
    },
    "put": {
-    "description": "Update an existing form.\n\nRequires authentication (JWT or an API key with the 'write' scope);\nonly the form's owner can update it.",
+    "description": "Update an existing form.\n\nRequires authentication (JWT or an API key with the 'write' scope);\nonly the form's owner can update it, and not with the `viewer` role.",
     "operationId": "update_form_api_forms__form_id__put",
     "parameters": [
      {

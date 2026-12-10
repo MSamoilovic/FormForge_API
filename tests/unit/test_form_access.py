@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.application.forms.access import can_manage_form
+from app.application.forms.access import can_author_forms, can_manage_form
 from app.domain.entities.user import UserRole
 from tests.unit.factories import build_form, build_user
 
@@ -31,3 +31,16 @@ def test_can_manage_form(
 ):
     form = build_form(1, owner_id=owner_id)
     assert can_manage_form(form, build_user(user_id, role=role)) is allowed
+
+
+@pytest.mark.parametrize(
+    ("role", "allowed"),
+    [
+        (UserRole.SUPER_ADMIN, True),
+        (UserRole.ORG_ADMIN, True),
+        (UserRole.FORM_CREATOR, True),
+        (UserRole.VIEWER, False),
+    ],
+)
+def test_can_author_forms(role: UserRole, allowed: bool):
+    assert can_author_forms(build_user(1, role=role)) is allowed
