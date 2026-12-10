@@ -2,7 +2,7 @@
 
 import httpx
 
-from tests.e2e.conftest import FORM, MakeAPIKey, RegisteredUser
+from tests.e2e.conftest import FORM, MakeAPIKey, RegisteredUser, SetRole
 
 
 async def test_create_normalizes_legacy_field_types(form: dict):
@@ -126,3 +126,54 @@ async def test_delete_form_with_submissions(
     r = await client.delete(f"/api/forms/{form['id']}", headers=owner.headers)
     assert r.status_code == 204
     assert (await client.get(f"/api/forms/{form['id']}")).status_code == 404
+
+
+# --- Roles ---
+
+
+async def test_viewer_cannot_create_forms(
+    client: httpx.AsyncClient, owner: RegisteredUser, set_role: SetRole
+):
+    await set_role(owner, "viewer")
+    r = await client.post("/api/forms", json=FORM, headers=owner.headers)
+    assert r.status_code == 403
+    assert "role" in r.json()["detail"]
+
+
+async def test_viewer_cannot_create_forms_with_an_api_key(
+    client: httpx.AsyncClient,
+    owner: RegisteredUser,
+    make_api_key: MakeAPIKey,
+    set_role: SetRole,
+):
+    key = await make_api_key(owner, "write")
+    await set_role(owner, "viewer")
+    r = await client.post("/api/forms", json=FORM, headers={"X-API-Key": key["key"]})
+    assert r.status_code == 403
+
+
+async def test_viewer_cannot_modify_or_delete_its_own_forms(
+    client: httpx.AsyncClient, owner: RegisteredUser, form: dict, set_role: SetRole
+):
+    await set_role(owner, "viewer")
+    url = f"/api/forms/{form['id']}"
+
+    r = await client.put(url, json=FORM | {"name": "Changed"}, headers=owner.headers)
+    assert r.status_code == 403
+    r = await client.delete(url, headers=owner.headers)
+    assert r.status_code == 403
+
+    r = await client.get(url)
+    assert r.status_code == 200
+    assert r.json()["name"] == FORM["name"]
+
+
+async def test_viewer_can_still_read_its_forms_and_submissions(
+    client: httpx.AsyncClient, owner: RegisteredUser, form: dict, set_role: SetRole
+):
+    await set_role(owner, "viewer")
+    r = await client.get("/api/forms", headers=owner.headers)
+    assert r.status_code == 200
+    assert [f["id"] for f in r.json()] == [form["id"]]
+    r = await client.get(f"/api/submissions/{form['id']}", headers=owner.headers)
+    assert r.status_code == 200

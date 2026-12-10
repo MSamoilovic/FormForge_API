@@ -18,6 +18,8 @@ from tests.unit.fakes import InMemoryFormRepository
 OWNER = build_user(1)
 STRANGER = build_user(2)
 ADMIN = build_user(3, role=UserRole.SUPER_ADMIN)
+# A viewer that owns form 1 in the tests below: ownership alone is not enough.
+VIEWER = build_user(4, role=UserRole.VIEWER)
 
 
 def _definition(**values) -> FormDefinition:
@@ -40,7 +42,7 @@ async def test_create_stores_the_definition_with_its_owner():
     definition = _definition(description="D", theme={"primaryColor": "#000"})
 
     form = await FormCommandHandler(repo).create(
-        CreateFormCommand(definition=definition, owner_id=OWNER.id)
+        CreateFormCommand(definition=definition, owner_id=OWNER.id), actor=OWNER
     )
 
     assert form.id in repo.forms
@@ -57,9 +59,19 @@ async def test_create_normalizes_legacy_field_types():
         {"name": "x", "fields": [{"id": "a", "type": "TEXT_AREA", "label": "A"}]}
     )
     form = await FormCommandHandler(repo).create(
-        CreateFormCommand(definition=definition, owner_id=OWNER.id)
+        CreateFormCommand(definition=definition, owner_id=OWNER.id), actor=OWNER
     )
     assert form.fields[0]["type"] == "textArea"
+
+
+async def test_viewer_cannot_create_a_form():
+    repo = InMemoryFormRepository()
+    with pytest.raises(PermissionDeniedError, match="role does not allow"):
+        await FormCommandHandler(repo).create(
+            CreateFormCommand(definition=_definition(), owner_id=VIEWER.id),
+            actor=VIEWER,
+        )
+    assert repo.forms == {}
 
 
 # --- Update ---
@@ -120,6 +132,20 @@ async def test_update_by_another_user_is_denied_and_changes_nothing():
     assert repo.saved == 0
 
 
+async def test_viewer_cannot_update_even_its_own_form():
+    form = build_form(1, owner_id=VIEWER.id)
+    repo = InMemoryFormRepository(form)
+    definition, changed = _partial(name="Changed")
+
+    with pytest.raises(PermissionDeniedError, match="role does not allow"):
+        await FormCommandHandler(repo).update(
+            UpdateFormCommand(form_id=1, definition=definition, changed_fields=changed),
+            actor=VIEWER,
+        )
+    assert form.name == "Form"
+    assert repo.saved == 0
+
+
 async def test_update_missing_form():
     definition, changed = _partial()
     with pytest.raises(NotFoundError, match="Form not found"):
@@ -154,6 +180,15 @@ async def test_ownerless_form_can_only_be_deleted_by_super_admin():
         await handler.delete(DeleteFormCommand(form_id=1), actor=OWNER)
     await handler.delete(DeleteFormCommand(form_id=1), actor=ADMIN)
     assert repo.forms == {}
+
+
+async def test_viewer_cannot_delete_even_its_own_form():
+    repo = InMemoryFormRepository(build_form(1, owner_id=VIEWER.id))
+    with pytest.raises(PermissionDeniedError, match="role does not allow"):
+        await FormCommandHandler(repo).delete(
+            DeleteFormCommand(form_id=1), actor=VIEWER
+        )
+    assert 1 in repo.forms
 
 
 async def test_delete_missing_form():

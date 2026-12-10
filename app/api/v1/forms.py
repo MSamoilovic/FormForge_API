@@ -30,11 +30,12 @@ async def create_form(
     """
     Create a new form.
 
-    Requires authentication (JWT or an API key with the 'write' scope);
-    the form is owned by the user who creates it.
+    Requires authentication (JWT or an API key with the 'write' scope) and
+    a role other than `viewer`; the form is owned by the user who creates it.
     """
     return await commands.create(
-        CreateFormCommand(definition=form, owner_id=current_user.id)
+        CreateFormCommand(definition=form, owner_id=current_user.id),
+        actor=current_user,
     )
 
 
@@ -75,7 +76,7 @@ async def update_form(
     Update an existing form.
 
     Requires authentication (JWT or an API key with the 'write' scope);
-    only the form's owner can update it.
+    only the form's owner can update it, and not with the `viewer` role.
     """
     command = UpdateFormCommand(
         form_id=form_id,
@@ -95,6 +96,6 @@ async def delete_form_endpoint(
     Delete a form.
 
     Requires authentication (JWT or an API key with the 'delete' scope);
-    only the form's owner can delete it.
+    only the form's owner can delete it, and not with the `viewer` role.
     """
     await commands.delete(DeleteFormCommand(form_id=form_id), actor=current_user)

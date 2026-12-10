@@ -36,13 +36,13 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 # --- Database ---
 
 
-async def _admin_connection() -> asyncpg.Connection:
+async def _admin_connection(database: str = "postgres") -> asyncpg.Connection:
     return await asyncpg.connect(
         user=settings.DB_USER,
         password=settings.DB_PASSWORD,
         host=settings.DB_HOST,
         port=settings.DB_PORT,
-        database="postgres",
+        database=database,
     )
 
 
@@ -139,6 +139,27 @@ async def owner(make_user: MakeUser) -> RegisteredUser:
 async def other(make_user: MakeUser) -> RegisteredUser:
     """A second user, for checking that one user can't touch another's data."""
     return await make_user()
+
+
+SetRole = Callable[[RegisteredUser, str], Awaitable[None]]
+
+
+@pytest.fixture
+def set_role(database: str) -> SetRole:
+    """Change a user's role in the database (the API has no endpoint for it
+    yet). The user's existing tokens keep working: the role is read per
+    request."""
+
+    async def set_(user: RegisteredUser, role: str) -> None:
+        conn = await _admin_connection(database)
+        try:
+            await conn.execute(
+                "UPDATE users SET role = $1 WHERE username = $2", role, user.username
+            )
+        finally:
+            await conn.close()
+
+    return set_
 
 
 MakeAPIKey = Callable[..., Awaitable[dict]]
