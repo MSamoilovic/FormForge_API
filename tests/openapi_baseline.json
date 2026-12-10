@@ -1,0 +1,2506 @@
+{
+ "components": {
+  "schemas": {
+   "APIKeyCreate": {
+    "description": "Schema for creating an API key.",
+    "properties": {
+     "expires_in_days": {
+      "anyOf": [
+       {
+        "maximum": 365.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires In Days"
+     },
+     "name": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "scopes": {
+      "default": [
+       "read"
+      ],
+      "items": {
+       "enum": [
+        "read",
+        "write",
+        "delete"
+       ],
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Scopes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "APIKeyCreate",
+    "type": "object"
+   },
+   "APIKeyCreatedResponse": {
+    "description": "Response when a new API key is created (includes the key itself).",
+    "properties": {
+     "expires_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires At"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "key_prefix": {
+      "title": "Key Prefix",
+      "type": "string"
+     },
+     "message": {
+      "default": "Store this key securely. It won't be shown again.",
+      "title": "Message",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Scopes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "key",
+     "key_prefix",
+     "name",
+     "scopes"
+    ],
+    "title": "APIKeyCreatedResponse",
+    "type": "object"
+   },
+   "APIKeyResponse": {
+    "description": "Response for an API key (without the key itself).",
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "expires_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires At"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "is_active": {
+      "title": "Is Active",
+      "type": "boolean"
+     },
+     "key_prefix": {
+      "title": "Key Prefix",
+      "type": "string"
+     },
+     "last_used_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Used At"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Scopes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "key_prefix",
+     "scopes",
+     "is_active",
+     "created_at"
+    ],
+    "title": "APIKeyResponse",
+    "type": "object"
+   },
+   "Body_import_from_excel_api_forms_import_excel_post": {
+    "properties": {
+     "file": {
+      "description": "Excel file (.xlsx)",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_import_from_excel_api_forms_import_excel_post",
+    "type": "object"
+   },
+   "Body_preview_from_excel_api_forms_import_excel_preview_post": {
+    "properties": {
+     "file": {
+      "description": "Excel file (.xlsx)",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_preview_from_excel_api_forms_import_excel_preview_post",
+    "type": "object"
+   },
+   "ColorFormat": {
+    "enum": [
+     "hex",
+     "rgb",
+     "rgba",
+     "hsl",
+     "hsla"
+    ],
+    "title": "ColorFormat",
+    "type": "string"
+   },
+   "FieldOption": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value"
+     }
+    },
+    "required": [
+     "label",
+     "value"
+    ],
+    "title": "FieldOption",
+    "type": "object"
+   },
+   "FieldType": {
+    "description": "Canonical field types \u2014 kept in sync with the frontend `FieldType` enum\n(libs/models/src/field.model.ts). Naming is camelCase, matching the frontend.",
+    "enum": [
+     "text",
+     "number",
+     "select",
+     "multiSelect",
+     "radio",
+     "checkbox",
+     "toggleSwitch",
+     "date",
+     "email",
+     "phone",
+     "textArea",
+     "fileUpload",
+     "richText",
+     "colorPicker",
+     "likertScale",
+     "url",
+     "password"
+    ],
+    "title": "FieldType",
+    "type": "string"
+   },
+   "FormField-Input": {
+    "properties": {
+     "colorFormat": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ColorFormat"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "defaultCountry": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Defaultcountry"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "max": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max"
+     },
+     "min": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Min"
+     },
+     "options": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/FieldOption"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": [],
+      "title": "Options"
+     },
+     "placeholder": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Placeholder"
+     },
+     "required": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": false,
+      "title": "Required"
+     },
+     "rules": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/FormRule-Input"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": [],
+      "title": "Rules"
+     },
+     "showCountrySelector": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Showcountryselector"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ThemeSettings"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "type": {
+      "$ref": "#/components/schemas/FieldType"
+     },
+     "validations": {
+      "anyOf": [
+       {
+        "items": {},
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": [],
+      "title": "Validations"
+     }
+    },
+    "required": [
+     "id",
+     "type",
+     "label"
+    ],
+    "title": "FormField",
+    "type": "object"
+   },
+   "FormField-Output": {
+    "properties": {
+     "colorFormat": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ColorFormat"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "defaultCountry": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Defaultcountry"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "max": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max"
+     },
+     "min": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Min"
+     },
+     "options": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/FieldOption"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": [],
+      "title": "Options"
+     },
+     "placeholder": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Placeholder"
+     },
+     "required": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": false,
+      "title": "Required"
+     },
+     "rules": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/FormRule-Output"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": [],
+      "title": "Rules"
+     },
+     "showCountrySelector": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Showcountryselector"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ThemeSettings"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "type": {
+      "$ref": "#/components/schemas/FieldType"
+     },
+     "validations": {
+      "anyOf": [
+       {
+        "items": {},
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": [],
+      "title": "Validations"
+     }
+    },
+    "required": [
+     "id",
+     "type",
+     "label"
+    ],
+    "title": "FormField",
+    "type": "object"
+   },
+   "FormRule-Input": {
+    "properties": {
+     "actions": {
+      "items": {
+       "$ref": "#/components/schemas/RuleAction"
+      },
+      "title": "Actions",
+      "type": "array"
+     },
+     "conditionLogic": {
+      "anyOf": [
+       {
+        "enum": [
+         "and",
+         "or"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "and",
+      "title": "Conditionlogic"
+     },
+     "conditions": {
+      "items": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/RuleCondition"
+        },
+        {
+         "$ref": "#/components/schemas/RuleConditionGroup-Input"
+        }
+       ]
+      },
+      "title": "Conditions",
+      "type": "array"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "conditions",
+     "actions"
+    ],
+    "title": "FormRule",
+    "type": "object"
+   },
+   "FormRule-Output": {
+    "properties": {
+     "actions": {
+      "items": {
+       "$ref": "#/components/schemas/RuleAction"
+      },
+      "title": "Actions",
+      "type": "array"
+     },
+     "conditionLogic": {
+      "anyOf": [
+       {
+        "enum": [
+         "and",
+         "or"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "and",
+      "title": "Conditionlogic"
+     },
+     "conditions": {
+      "items": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/RuleCondition"
+        },
+        {
+         "$ref": "#/components/schemas/RuleConditionGroup-Output"
+        }
+       ]
+      },
+      "title": "Conditions",
+      "type": "array"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "conditions",
+     "actions"
+    ],
+    "title": "FormRule",
+    "type": "object"
+   },
+   "FormSchemaCreate-Input": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/FormField-Input"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "rules": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/FormRule-Input"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rules"
+     },
+     "submitMessage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submitmessage"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ThemeSettings"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "name",
+     "fields"
+    ],
+    "title": "FormSchemaCreate",
+    "type": "object"
+   },
+   "FormSchemaCreate-Output": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/FormField-Output"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "rules": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/FormRule-Output"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rules"
+     },
+     "submitMessage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submitmessage"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ThemeSettings"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "name",
+     "fields"
+    ],
+    "title": "FormSchemaCreate",
+    "type": "object"
+   },
+   "FormSchemaResponse": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/FormField-Output"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "rules": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/FormRule-Output"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": [],
+      "title": "Rules"
+     },
+     "submitMessage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submitmessage"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ThemeSettings"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "fields"
+    ],
+    "title": "FormSchemaResponse",
+    "type": "object"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "ImportErrorResponse": {
+    "description": "Response when the import has errors.",
+    "properties": {
+     "errors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Errors",
+      "type": "array"
+     },
+     "message": {
+      "default": "Validation errors found",
+      "title": "Message",
+      "type": "string"
+     },
+     "success": {
+      "default": false,
+      "title": "Success",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "errors"
+    ],
+    "title": "ImportErrorResponse",
+    "type": "object"
+   },
+   "ImportSuccessResponse": {
+    "description": "Response when the import succeeds.",
+    "properties": {
+     "form": {
+      "$ref": "#/components/schemas/FormSchemaCreate-Output"
+     },
+     "message": {
+      "default": "Excel parsed successfully",
+      "title": "Message",
+      "type": "string"
+     },
+     "success": {
+      "default": true,
+      "title": "Success",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "form"
+    ],
+    "title": "ImportSuccessResponse",
+    "type": "object"
+   },
+   "MessageResponse": {
+    "description": "Generic response with a message.",
+    "properties": {
+     "message": {
+      "title": "Message",
+      "type": "string"
+     }
+    },
+    "required": [
+     "message"
+    ],
+    "title": "MessageResponse",
+    "type": "object"
+   },
+   "PasswordChange": {
+    "description": "Schema for changing the password.",
+    "properties": {
+     "new_password": {
+      "maxLength": 100,
+      "minLength": 8,
+      "title": "New Password",
+      "type": "string"
+     },
+     "old_password": {
+      "title": "Old Password",
+      "type": "string"
+     }
+    },
+    "required": [
+     "old_password",
+     "new_password"
+    ],
+    "title": "PasswordChange",
+    "type": "object"
+   },
+   "PromptRequest": {
+    "properties": {
+     "prompt": {
+      "title": "Prompt",
+      "type": "string"
+     }
+    },
+    "required": [
+     "prompt"
+    ],
+    "title": "PromptRequest",
+    "type": "object"
+   },
+   "RuleAction": {
+    "properties": {
+     "targetFieldId": {
+      "title": "Targetfieldid",
+      "type": "string"
+     },
+     "type": {
+      "$ref": "#/components/schemas/RuleActionType"
+     },
+     "value": {
+      "anyOf": [
+       {},
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "targetFieldId",
+     "type"
+    ],
+    "title": "RuleAction",
+    "type": "object"
+   },
+   "RuleActionType": {
+    "enum": [
+     "show",
+     "hide",
+     "enable",
+     "disable",
+     "setRequired",
+     "setValue",
+     "clearValue"
+    ],
+    "title": "RuleActionType",
+    "type": "string"
+   },
+   "RuleCondition": {
+    "properties": {
+     "fieldId": {
+      "title": "Fieldid",
+      "type": "string"
+     },
+     "operator": {
+      "$ref": "#/components/schemas/RuleConditionOperator"
+     },
+     "value": {
+      "title": "Value"
+     }
+    },
+    "required": [
+     "fieldId",
+     "operator",
+     "value"
+    ],
+    "title": "RuleCondition",
+    "type": "object"
+   },
+   "RuleConditionGroup-Input": {
+    "properties": {
+     "conditions": {
+      "items": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/RuleCondition"
+        },
+        {
+         "$ref": "#/components/schemas/RuleConditionGroup-Input"
+        }
+       ]
+      },
+      "title": "Conditions",
+      "type": "array"
+     },
+     "operator": {
+      "enum": [
+       "and",
+       "or"
+      ],
+      "title": "Operator",
+      "type": "string"
+     }
+    },
+    "required": [
+     "operator",
+     "conditions"
+    ],
+    "title": "RuleConditionGroup",
+    "type": "object"
+   },
+   "RuleConditionGroup-Output": {
+    "properties": {
+     "conditions": {
+      "items": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/RuleCondition"
+        },
+        {
+         "$ref": "#/components/schemas/RuleConditionGroup-Output"
+        }
+       ]
+      },
+      "title": "Conditions",
+      "type": "array"
+     },
+     "operator": {
+      "enum": [
+       "and",
+       "or"
+      ],
+      "title": "Operator",
+      "type": "string"
+     }
+    },
+    "required": [
+     "operator",
+     "conditions"
+    ],
+    "title": "RuleConditionGroup",
+    "type": "object"
+   },
+   "RuleConditionOperator": {
+    "enum": [
+     "equals",
+     "notEquals",
+     "greaterThan",
+     "greaterThanOrEqual",
+     "lessThan",
+     "lessThanOrEqual",
+     "between",
+     "contains",
+     "notContains",
+     "startsWith",
+     "endsWith",
+     "regex",
+     "isEmpty",
+     "isNotEmpty",
+     "in",
+     "notIn"
+    ],
+    "title": "RuleConditionOperator",
+    "type": "string"
+   },
+   "SubmissionCreate": {
+    "properties": {
+     "data": {
+      "additionalProperties": true,
+      "title": "Data",
+      "type": "object"
+     }
+    },
+    "required": [
+     "data"
+    ],
+    "title": "SubmissionCreate",
+    "type": "object"
+   },
+   "SubmissionResponse": {
+    "properties": {
+     "data": {
+      "additionalProperties": true,
+      "title": "Data",
+      "type": "object"
+     },
+     "form_id": {
+      "title": "Form Id",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "submitted_at": {
+      "format": "date-time",
+      "title": "Submitted At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "data",
+     "id",
+     "submitted_at",
+     "form_id"
+    ],
+    "title": "SubmissionResponse",
+    "type": "object"
+   },
+   "ThemeSettings": {
+    "properties": {
+     "backgroundColor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Backgroundcolor"
+     },
+     "borderRadius": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Borderradius"
+     },
+     "fontFamily": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fontfamily"
+     },
+     "primaryColor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Primarycolor"
+     },
+     "textColor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Textcolor"
+     }
+    },
+    "title": "ThemeSettings",
+    "type": "object"
+   },
+   "TokenRefresh": {
+    "description": "Schema for a refresh token request.",
+    "properties": {
+     "refresh_token": {
+      "title": "Refresh Token",
+      "type": "string"
+     }
+    },
+    "required": [
+     "refresh_token"
+    ],
+    "title": "TokenRefresh",
+    "type": "object"
+   },
+   "TokenResponse": {
+    "description": "Response with access and refresh tokens.",
+    "properties": {
+     "access_token": {
+      "title": "Access Token",
+      "type": "string"
+     },
+     "refresh_token": {
+      "title": "Refresh Token",
+      "type": "string"
+     },
+     "token_type": {
+      "default": "bearer",
+      "title": "Token Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "access_token",
+     "refresh_token"
+    ],
+    "title": "TokenResponse",
+    "type": "object"
+   },
+   "UserLogin": {
+    "description": "Schema for login (email or username + password).",
+    "properties": {
+     "login": {
+      "description": "Email or username",
+      "title": "Login",
+      "type": "string"
+     },
+     "password": {
+      "title": "Password",
+      "type": "string"
+     }
+    },
+    "required": [
+     "login",
+     "password"
+    ],
+    "title": "UserLogin",
+    "type": "object"
+   },
+   "UserRegister": {
+    "description": "Schema for registering a new user.",
+    "properties": {
+     "email": {
+      "format": "email",
+      "title": "Email",
+      "type": "string"
+     },
+     "full_name": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Full Name"
+     },
+     "password": {
+      "maxLength": 100,
+      "minLength": 8,
+      "title": "Password",
+      "type": "string"
+     },
+     "username": {
+      "maxLength": 50,
+      "minLength": 3,
+      "title": "Username",
+      "type": "string"
+     }
+    },
+    "required": [
+     "email",
+     "username",
+     "password"
+    ],
+    "title": "UserRegister",
+    "type": "object"
+   },
+   "UserResponse": {
+    "description": "Response schema for user data.",
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "email": {
+      "title": "Email",
+      "type": "string"
+     },
+     "full_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Full Name"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "is_active": {
+      "title": "Is Active",
+      "type": "boolean"
+     },
+     "is_verified": {
+      "title": "Is Verified",
+      "type": "boolean"
+     },
+     "last_login": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Login"
+     },
+     "organization_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Organization Id"
+     },
+     "role": {
+      "$ref": "#/components/schemas/UserRole"
+     },
+     "username": {
+      "title": "Username",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "email",
+     "username",
+     "role",
+     "is_active",
+     "is_verified",
+     "created_at"
+    ],
+    "title": "UserResponse",
+    "type": "object"
+   },
+   "UserRole": {
+    "description": "User roles for RBAC.",
+    "enum": [
+     "super_admin",
+     "org_admin",
+     "form_creator",
+     "viewer"
+    ],
+    "title": "UserRole",
+    "type": "string"
+   },
+   "UserUpdate": {
+    "description": "Schema for updating the user profile.",
+    "properties": {
+     "full_name": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Full Name"
+     },
+     "username": {
+      "anyOf": [
+       {
+        "maxLength": 50,
+        "minLength": 3,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Username"
+     }
+    },
+    "title": "UserUpdate",
+    "type": "object"
+   },
+   "UserWithTokenResponse": {
+    "description": "Response for registration/login with tokens and user info.",
+    "properties": {
+     "access_token": {
+      "title": "Access Token",
+      "type": "string"
+     },
+     "refresh_token": {
+      "title": "Refresh Token",
+      "type": "string"
+     },
+     "token_type": {
+      "default": "bearer",
+      "title": "Token Type",
+      "type": "string"
+     },
+     "user": {
+      "$ref": "#/components/schemas/UserResponse"
+     }
+    },
+    "required": [
+     "access_token",
+     "refresh_token",
+     "user"
+    ],
+    "title": "UserWithTokenResponse",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   }
+  },
+  "securitySchemes": {
+   "APIKeyHeader": {
+    "in": "header",
+    "name": "X-API-Key",
+    "type": "apiKey"
+   },
+   "HTTPBearer": {
+    "scheme": "bearer",
+    "type": "http"
+   }
+  }
+ },
+ "info": {
+  "description": "Dynamic form builder API with AI integration and authentication",
+  "title": "FormForge API",
+  "version": "1.0.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/ai/generate-form-from-text": {
+   "post": {
+    "operationId": "generate_form_from_text_api_ai_generate_form_from_text_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PromptRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FormSchemaCreate-Output"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Generate Form From Text",
+    "tags": [
+     "AI"
+    ]
+   }
+  },
+  "/api/auth/api-keys": {
+   "get": {
+    "description": "List all API keys for the current user.",
+    "operationId": "list_api_keys_api_auth_api_keys_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/APIKeyResponse"
+         },
+         "title": "Response List Api Keys Api Auth Api Keys Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "List API keys",
+    "tags": [
+     "Authentication"
+    ]
+   },
+   "post": {
+    "description": "Create a new API key for programmatic access.",
+    "operationId": "create_api_key_api_auth_api_keys_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/APIKeyCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/APIKeyCreatedResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Create API key",
+    "tags": [
+     "Authentication"
+    ]
+   }
+  },
+  "/api/auth/api-keys/{key_id}": {
+   "delete": {
+    "description": "Deactivate an API key.",
+    "operationId": "revoke_api_key_api_auth_api_keys__key_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key_id",
+      "required": true,
+      "schema": {
+       "title": "Key Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MessageResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Revoke API key",
+    "tags": [
+     "Authentication"
+    ]
+   }
+  },
+  "/api/auth/change-password": {
+   "post": {
+    "description": "Change the current user's password.",
+    "operationId": "change_password_api_auth_change_password_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PasswordChange"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MessageResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Change password",
+    "tags": [
+     "Authentication"
+    ]
+   }
+  },
+  "/api/auth/login": {
+   "post": {
+    "description": "Authenticate user with email or username and return access and refresh tokens.",
+    "operationId": "login_api_auth_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UserLogin"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserWithTokenResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Login user",
+    "tags": [
+     "Authentication"
+    ]
+   }
+  },
+  "/api/auth/me": {
+   "get": {
+    "description": "Get the currently authenticated user's information.",
+    "operationId": "get_me_api_auth_me_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Get current user",
+    "tags": [
+     "Authentication"
+    ]
+   },
+   "put": {
+    "description": "Update the currently authenticated user's profile.",
+    "operationId": "update_me_api_auth_me_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UserUpdate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Update current user",
+    "tags": [
+     "Authentication"
+    ]
+   }
+  },
+  "/api/auth/refresh": {
+   "post": {
+    "description": "Use refresh token to get a new access token.",
+    "operationId": "refresh_token_api_auth_refresh_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TokenRefresh"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Refresh access token",
+    "tags": [
+     "Authentication"
+    ]
+   }
+  },
+  "/api/auth/register": {
+   "post": {
+    "description": "Create a new user account and return authentication tokens.",
+    "operationId": "register_api_auth_register_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UserRegister"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserWithTokenResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Register new user",
+    "tags": [
+     "Authentication"
+    ]
+   }
+  },
+  "/api/forms": {
+   "get": {
+    "description": "Return the current user's forms.\n\nRequires authentication (JWT or an API key with the 'read' scope).",
+    "operationId": "read_forms_api_forms_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FormSchemaResponse"
+         },
+         "title": "Response Read Forms Api Forms Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "Read Forms",
+    "tags": [
+     "Forms"
+    ]
+   },
+   "post": {
+    "description": "Create a new form.\n\nRequires authentication (JWT or an API key with the 'write' scope);\nthe form is owned by the user who creates it.",
+    "operationId": "create_form_api_forms_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FormSchemaCreate-Input"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FormSchemaResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "Create Form",
+    "tags": [
+     "Forms"
+    ]
+   }
+  },
+  "/api/forms/import/excel": {
+   "post": {
+    "description": "Upload Excel file and parse it into form schema.",
+    "operationId": "import_from_excel_api_forms_import_excel_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_import_from_excel_api_forms_import_excel_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportSuccessResponse"
+        }
+       }
+      },
+      "description": "Excel parsed successfully"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportErrorResponse"
+        }
+       }
+      },
+      "description": "Validation errors"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Import form from Excel",
+    "tags": [
+     "Form Import"
+    ]
+   }
+  },
+  "/api/forms/import/excel/preview": {
+   "post": {
+    "description": "Upload Excel file and preview the form schema without authentication.",
+    "operationId": "preview_from_excel_api_forms_import_excel_preview_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_preview_from_excel_api_forms_import_excel_preview_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportSuccessResponse"
+        }
+       }
+      },
+      "description": "Excel parsed successfully"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportErrorResponse"
+        }
+       }
+      },
+      "description": "Validation errors"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview form from Excel (no auth)",
+    "tags": [
+     "Form Import"
+    ]
+   }
+  },
+  "/api/forms/import/template": {
+   "get": {
+    "description": "Download empty Excel template for form import.",
+    "operationId": "download_template_api_forms_import_template_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Download Excel template",
+    "tags": [
+     "Form Import"
+    ]
+   }
+  },
+  "/api/forms/{form_id}": {
+   "delete": {
+    "description": "Delete a form.\n\nRequires authentication (JWT or an API key with the 'delete' scope);\nonly the form's owner can delete it.",
+    "operationId": "delete_form_endpoint_api_forms__form_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "form_id",
+      "required": true,
+      "schema": {
+       "title": "Form Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "Delete Form Endpoint",
+    "tags": [
+     "Forms"
+    ]
+   },
+   "get": {
+    "description": "Return a form by ID.\n\nForms are publicly readable (needed so they can be filled in).",
+    "operationId": "read_form_api_forms__form_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "form_id",
+      "required": true,
+      "schema": {
+       "title": "Form Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FormSchemaResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Form",
+    "tags": [
+     "Forms"
+    ]
+   },
+   "put": {
+    "description": "Update an existing form.\n\nRequires authentication (JWT or an API key with the 'write' scope);\nonly the form's owner can update it.",
+    "operationId": "update_form_api_forms__form_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "form_id",
+      "required": true,
+      "schema": {
+       "title": "Form Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FormSchemaCreate-Input"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FormSchemaResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "Update Form",
+    "tags": [
+     "Forms"
+    ]
+   }
+  },
+  "/api/health": {
+   "get": {
+    "description": "Checks whether the API is alive.",
+    "operationId": "read_root_api_health_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Read Root"
+   }
+  },
+  "/api/submissions/{form_id}": {
+   "get": {
+    "operationId": "read_submissions_for_form_api_submissions__form_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "form_id",
+      "required": true,
+      "schema": {
+       "title": "Form Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SubmissionResponse"
+         },
+         "title": "Response Read Submissions For Form Api Submissions  Form Id  Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "Read Submissions For Form",
+    "tags": [
+     "Submissions"
+    ]
+   }
+  },
+  "/api/submissions/{form_id}/export": {
+   "get": {
+    "operationId": "export_form_submissions_api_submissions__form_id__export_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "form_id",
+      "required": true,
+      "schema": {
+       "title": "Form Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "Export Form Submissions",
+    "tags": [
+     "Submissions"
+    ]
+   }
+  },
+  "/api/submissions/{form_id}/submissions": {
+   "post": {
+    "operationId": "create_submission_for_form_api_submissions__form_id__submissions_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "form_id",
+      "required": true,
+      "schema": {
+       "title": "Form Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SubmissionCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SubmissionResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Submission For Form",
+    "tags": [
+     "Submissions"
+    ]
+   }
+  }
+ }
+}
