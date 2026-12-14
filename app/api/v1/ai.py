@@ -32,11 +32,11 @@ async def test_ai_prompt(
     """Free-form prompt to the model. Registered only when AI_TEST_PROMPT_ENABLED."""
     try:
         response_text = await ai_service.generate_response(request.prompt)
-    except Exception:
+    except Exception as err:
         logger.exception("AI request failed")
         raise HTTPException(
             status_code=502, detail="Could not get a response from the AI model."
-        )
+        ) from err
 
     return {"response": response_text}
 
@@ -72,20 +72,22 @@ async def generate_form_from_text(
         ai_response_str = await ai_service.generate_json_from_prompt(
             system_prompt=system_prompt, user_prompt=request.prompt
         )
-    except Exception:
+    except Exception as err:
         logger.exception("AI request failed")
         raise HTTPException(
             status_code=502, detail="Could not get a response from the AI model."
-        )
+        ) from err
 
     try:
         return FormSchemaCreate(**json.loads(ai_response_str))
-    except json.JSONDecodeError:
+    except json.JSONDecodeError as err:
         logger.error("AI returned invalid JSON: %s", ai_response_str)
-        raise HTTPException(status_code=502, detail="AI failed to generate valid JSON.")
-    except ValidationError:
+        raise HTTPException(
+            status_code=502, detail="AI failed to generate valid JSON."
+        ) from err
+    except ValidationError as err:
         logger.exception("AI JSON did not match schema")
         raise HTTPException(
             status_code=502,
             detail="AI response did not match the required form schema.",
-        )
+        ) from err

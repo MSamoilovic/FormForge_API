@@ -9,7 +9,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 
 dependencies = [
-    "fastapi>=0.116.1",
+    "fastapi>=0.168.0",
     "uvicorn>=0.35.0",
     "sqlalchemy>=2.0.43",
     "asyncpg>=0.30.0",
@@ -18,7 +18,7 @@ dependencies = [
     "python-dotenv>=1.1.1",
     "python-jose[cryptography]>=3.3.0",
     "bcrypt>=4.0.0",
-    "python-multipart>=0.0.20",
+    "python-multipart>=0.0.31",
     "email-validator>=2.0.0",
     "openpyxl>=3.1.0",
     "openai>=2.46.0",
@@ -133,3 +133,6 @@ addopts = "--strict-markers"
 
 [tool.coverage.run]
 source = ["app"]
+# SQLAlchemy async runs queries in greenlets: without this, code after an
+# `await` on the database is reported as not covered.
+concurrency = ["greenlet", "thread"]

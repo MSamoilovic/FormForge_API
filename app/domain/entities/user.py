@@ -7,7 +7,7 @@ from sqlalchemy.orm import relationship
 from .base import Base, TimestampMixin
 
 
-class UserRole(str, enum.Enum):
+class UserRole(enum.StrEnum):
     """User roles for RBAC."""
 
     SUPER_ADMIN = "super_admin"  # Full control of the system

@@ -16,6 +16,7 @@ router = APIRouter(prefix="/forms/import", tags=["Form Import"])
 
 # --- Response Schemas ---
 
+
 class ImportSuccessResponse(BaseModel):
     """Response when the import succeeds."""
 
@@ -50,11 +51,11 @@ async def _read_xlsx_upload(file: UploadFile) -> bytes:
 
     try:
         return await file.read()
-    except Exception as e:
+    except OSError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Error reading file: {e!s}",
-        )
+        ) from e
 
 
 async def _parse_upload(file: UploadFile, service: ExcelImportService):
