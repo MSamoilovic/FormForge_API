@@ -190,7 +190,10 @@ class ExcelImportService:
 
         try:
             wb = load_workbook(filename=BytesIO(file_content), data_only=True)
-        except Exception as e:
+        # openpyxl raises many unrelated types for a broken upload (BadZipFile,
+        # InvalidFileException, KeyError, ValueError, ...): all mean "not a
+        # readable .xlsx", which the caller reports as a 400.
+        except Exception as e:  # noqa: BLE001
             return False, None, [f"Invalid Excel file: {e!s}"]
 
         # === Sheet validation ===

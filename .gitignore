@@ -80,3 +80,4 @@ temp/
 backups/
 *.sql
 *.dump
+coverage.xml

@@ -170,6 +170,7 @@
    "Body_import_from_excel_api_forms_import_excel_post": {
     "properties": {
      "file": {
+      "contentMediaType": "application/octet-stream",
       "description": "Excel file (.xlsx)",
       "format": "binary",
       "title": "File",
@@ -185,6 +186,7 @@
    "Body_preview_from_excel_api_forms_import_excel_preview_post": {
     "properties": {
      "file": {
+      "contentMediaType": "application/octet-stream",
       "description": "Excel file (.xlsx)",
       "format": "binary",
       "title": "File",
@@ -1520,6 +1522,13 @@
    },
    "ValidationError": {
     "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
      "loc": {
       "items": {
        "anyOf": [

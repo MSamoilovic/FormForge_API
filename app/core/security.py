@@ -22,6 +22,9 @@ from app.infrastructure.database.session import get_db
 # HTTP Bearer security scheme
 security = HTTPBearer()
 
+# Same scheme, but a missing header yields None instead of a 401
+optional_security = HTTPBearer(auto_error=False)
+
 # API key security scheme (M2M authentication via the X-API-Key header)
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
@@ -63,7 +66,7 @@ async def get_current_user(
             raise credentials_exception
 
     except TokenError:
-        raise credentials_exception
+        raise credentials_exception from None
 
     result = await db.execute(select(User).filter(User.id == int(user_id)))
     user = result.scalar_one_or_none()
@@ -141,9 +144,7 @@ async def _authenticate_api_key(
 
 
 async def get_auth_context(
-    bearer: HTTPAuthorizationCredentials | None = Depends(
-        HTTPBearer(auto_error=False)
-    ),
+    bearer: HTTPAuthorizationCredentials | None = Depends(optional_security),
     api_key: str | None = Depends(api_key_header),
     db: AsyncSession = Depends(get_db),
 ) -> AuthContext:
@@ -214,9 +215,7 @@ def require_scope(scope: APIKeyScope):
 
 
 async def get_current_user_optional(
-    credentials: HTTPAuthorizationCredentials | None = Depends(
-        HTTPBearer(auto_error=False)
-    ),
+    credentials: HTTPAuthorizationCredentials | None = Depends(optional_security),
     db: AsyncSession = Depends(get_db),
 ) -> User | None:
     """
