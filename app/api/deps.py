@@ -14,6 +14,8 @@ from app.application.interfaces.user_repository import IUserRepository
 from app.application.services.ai_service import AIService
 from app.application.submissions.commands import SubmissionCommandHandler
 from app.application.submissions.queries import SubmissionQueryHandler
+from app.application.users.commands import UserCommandHandler
+from app.application.users.queries import UserQueryHandler
 from app.infrastructure.database.session import get_db
 from app.infrastructure.repositories.form_repository import FormRepository
 from app.infrastructure.repositories.submission_repository import SubmissionRepository
@@ -70,6 +72,18 @@ def get_auth_queries(
     repo: IUserRepository = Depends(get_user_repository),
 ) -> AuthQueryHandler:
     return AuthQueryHandler(repo)
+
+
+def get_user_commands(
+    repo: IUserRepository = Depends(get_user_repository),
+) -> UserCommandHandler:
+    return UserCommandHandler(repo)
+
+
+def get_user_queries(
+    repo: IUserRepository = Depends(get_user_repository),
+) -> UserQueryHandler:
+    return UserQueryHandler(repo)
 
 
 @lru_cache

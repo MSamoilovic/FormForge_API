@@ -1460,6 +1460,19 @@
     "title": "UserRole",
     "type": "string"
    },
+   "UserRoleUpdate": {
+    "description": "Schema for changing a user's role.",
+    "properties": {
+     "role": {
+      "$ref": "#/components/schemas/UserRole"
+     }
+    },
+    "required": [
+     "role"
+    ],
+    "title": "UserRoleUpdate",
+    "type": "object"
+   },
    "UserUpdate": {
     "description": "Schema for updating the user profile.",
     "properties": {
@@ -1580,6 +1593,239 @@
  },
  "openapi": "3.1.0",
  "paths": {
+  "/api/admin/users": {
+   "get": {
+    "description": "List all users, oldest account first.\n\nRequires a JWT of a `super_admin`.",
+    "operationId": "list_users_api_admin_users_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/UserResponse"
+         },
+         "title": "Response List Users Api Admin Users Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "List users",
+    "tags": [
+     "Admin"
+    ]
+   }
+  },
+  "/api/admin/users/{user_id}": {
+   "get": {
+    "description": "Get one user.\n\nRequires a JWT of a `super_admin`.",
+    "operationId": "get_user_api_admin_users__user_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "user_id",
+      "required": true,
+      "schema": {
+       "title": "User Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Get user",
+    "tags": [
+     "Admin"
+    ]
+   }
+  },
+  "/api/admin/users/{user_id}/activate": {
+   "post": {
+    "description": "Reactivate a deactivated account (no effect on an active one).\n\nRequires a JWT of a `super_admin`.",
+    "operationId": "activate_user_api_admin_users__user_id__activate_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "user_id",
+      "required": true,
+      "schema": {
+       "title": "User Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Activate user",
+    "tags": [
+     "Admin"
+    ]
+   }
+  },
+  "/api/admin/users/{user_id}/deactivate": {
+   "post": {
+    "description": "Deactivate another user's account. From the next request the user can't\nlog in, refresh a token or use an API key. Keys, forms and submissions\nare kept, so activating the account restores everything.\n\nRequires a JWT of a `super_admin`.\n\nAn admin can't deactivate themselves (400).",
+    "operationId": "deactivate_user_api_admin_users__user_id__deactivate_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "user_id",
+      "required": true,
+      "schema": {
+       "title": "User Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Deactivate user",
+    "tags": [
+     "Admin"
+    ]
+   }
+  },
+  "/api/admin/users/{user_id}/role": {
+   "put": {
+    "description": "Change another user's role. It applies from the user's next request,\nto the tokens and API keys they already have.\n\nRequires a JWT of a `super_admin`.\n\n- **role**: `super_admin`, `form_creator` or `viewer`. `org_admin` is\n  refused (400) until organizations exist.\n\nAn admin can't change their own role (400).",
+    "operationId": "change_user_role_api_admin_users__user_id__role_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "user_id",
+      "required": true,
+      "schema": {
+       "title": "User Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UserRoleUpdate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Change user role",
+    "tags": [
+     "Admin"
+    ]
+   }
+  },
   "/api/ai/generate-form-from-text": {
    "post": {
     "operationId": "generate_form_from_text_api_ai_generate_form_from_text_post",

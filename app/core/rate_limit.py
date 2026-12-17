@@ -9,6 +9,7 @@ through the AI quota; a shared Redis backend comes with spam protection (D4).
 import math
 import time
 from collections import defaultdict, deque
+from collections.abc import Awaitable, Callable
 
 from fastapi import Depends, HTTPException, status
 
@@ -43,13 +44,20 @@ class SlidingWindowLimiter:
         self._hits.clear()
 
 
-def rate_limit_per_user(limiter: SlidingWindowLimiter):
+def rate_limit_per_user(
+    limiter: SlidingWindowLimiter,
+    authenticate: Callable[..., Awaitable[User]] = get_current_user,
+):
     """Dependency factory: authenticate with a JWT and apply `limiter` per user.
+
+    `authenticate` is the dependency that resolves the user (default
+    `get_current_user`); one that also checks the user's role runs that check
+    first, so a refused request doesn't use up the user's budget.
 
     Raises 429 with a `Retry-After` header once the user exceeds the limit.
     """
 
-    async def checker(current_user: User = Depends(get_current_user)) -> User:
+    async def checker(current_user: User = Depends(authenticate)) -> User:
         retry_after = limiter.hit(str(current_user.id))
         if retry_after is not None:
             raise HTTPException(

@@ -10,7 +10,7 @@ import pytest
 from app.api.deps import get_ai_service
 from app.api.v1.ai import ai_limiter
 from app.main import app
-from tests.e2e.conftest import MakeAPIKey, RegisteredUser
+from tests.e2e.conftest import MakeAPIKey, RegisteredUser, SetRole
 
 URL = "/api/ai/generate-form-from-text"
 PROMPT = {"prompt": "A contact form with name and email"}
@@ -75,6 +75,26 @@ async def test_requires_a_jwt(
     r = await client.post(URL, json=PROMPT, headers={"X-API-Key": key["key"]})
     assert r.status_code == 401
     assert ai.prompts == []
+
+
+async def test_viewer_cannot_generate_forms(
+    client: httpx.AsyncClient,
+    owner: RegisteredUser,
+    ai: FakeAIService,
+    set_role: SetRole,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setattr(ai_limiter, "limit", 1)
+    await set_role(owner, "viewer")
+    r = await client.post(URL, json=PROMPT, headers=owner.headers)
+    assert r.status_code == 403
+    assert "role" in r.json()["detail"]
+    assert ai.prompts == []
+
+    # The refused request didn't use up the user's budget.
+    await set_role(owner, "form_creator")
+    r = await client.post(URL, json=PROMPT, headers=owner.headers)
+    assert r.status_code == 200
 
 
 async def test_rate_limit_is_per_user(

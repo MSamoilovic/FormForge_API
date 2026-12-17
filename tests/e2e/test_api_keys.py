@@ -2,7 +2,7 @@
 
 import httpx
 
-from tests.e2e.conftest import MakeAPIKey, RegisteredUser
+from tests.e2e.conftest import MakeAPIKey, RegisteredUser, SetRole
 
 
 async def test_unknown_scope_is_rejected(
@@ -28,6 +28,25 @@ async def test_create_returns_the_plaintext_key_once(
     listed = r.json()
     assert [k["id"] for k in listed] == [created["id"]]
     assert all("key_prefix" in k and "key" not in k for k in listed)
+
+
+async def test_viewer_can_only_create_read_keys(
+    client: httpx.AsyncClient,
+    owner: RegisteredUser,
+    make_api_key: MakeAPIKey,
+    set_role: SetRole,
+):
+    await set_role(owner, "viewer")
+    r = await client.post(
+        "/api/auth/api-keys",
+        json={"name": "ci", "scopes": ["read", "write", "delete"]},
+        headers=owner.headers,
+    )
+    assert r.status_code == 403
+    assert r.json()["detail"].endswith("scope: 'write', 'delete'")
+
+    created = await make_api_key(owner, "read")
+    assert created["scopes"] == ["read"]
 
 
 async def test_revoked_key_is_rejected(

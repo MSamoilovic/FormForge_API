@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from tests.e2e.conftest import RegisteredUser
+from tests.e2e.conftest import RegisteredUser, SetRole
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -35,6 +35,22 @@ async def test_authenticated_import_of_the_template(
         headers=owner.headers,
     )
     assert r.status_code == 200
+
+
+async def test_viewer_cannot_import(
+    client: httpx.AsyncClient,
+    owner: RegisteredUser,
+    template: bytes,
+    set_role: SetRole,
+):
+    await set_role(owner, "viewer")
+    r = await client.post(
+        "/api/forms/import/excel",
+        files={"file": ("template.xlsx", template, XLSX)},
+        headers=owner.headers,
+    )
+    assert r.status_code == 403
+    assert "role" in r.json()["detail"]
 
 
 async def test_import_requires_auth(client: httpx.AsyncClient, template: bytes):

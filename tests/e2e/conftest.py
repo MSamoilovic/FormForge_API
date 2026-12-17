@@ -94,6 +94,7 @@ def bearer(token: str) -> dict[str, str]:
 
 @dataclass
 class RegisteredUser:
+    id: int
     username: str
     email: str
     password: str
@@ -120,6 +121,7 @@ def make_user(client: httpx.AsyncClient) -> MakeUser:
         assert r.status_code == 201, r.text
         body = r.json()
         return RegisteredUser(
+            id=body["user"]["id"],
             username=username,
             email=email,
             password=password,
@@ -141,14 +143,25 @@ async def other(make_user: MakeUser) -> RegisteredUser:
     return await make_user()
 
 
+@pytest.fixture
+async def admin(make_user: MakeUser) -> RegisteredUser:
+    """A super_admin, made the way the first admin is bootstrapped (the
+    `make-admin` command): registration only creates form creators."""
+    from app.database.make_admin import make_admin
+
+    user = await make_user()
+    assert await make_admin(user.username) is not None
+    return user
+
+
 SetRole = Callable[[RegisteredUser, str], Awaitable[None]]
 
 
 @pytest.fixture
 def set_role(database: str) -> SetRole:
-    """Change a user's role in the database (the API has no endpoint for it
-    yet). The user's existing tokens keep working: the role is read per
-    request."""
+    """Change a user's role in the database: shorter than going through the
+    admin API in tests that aren't about it. The user's existing tokens keep
+    working: the role is read per request."""
 
     async def set_(user: RegisteredUser, role: str) -> None:
         conn = await _admin_connection(database)

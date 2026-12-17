@@ -4,6 +4,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import ValidationError
 
+from app.api.access import require_form_author
 from app.api.ai_schema import PromptRequest
 from app.api.deps import get_ai_service
 from app.api.form_schema import FormSchemaCreate
@@ -21,7 +22,9 @@ ai_limiter = SlidingWindowLimiter(
     limit=settings.AI_RATE_LIMIT_REQUESTS,
     window_seconds=settings.AI_RATE_LIMIT_WINDOW_SECONDS,
 )
-require_ai_access = rate_limit_per_user(ai_limiter)
+# AI routes generate form schemas, so they are for roles that author forms:
+# a `viewer` gets a 403 before the request counts against its limit.
+require_ai_access = rate_limit_per_user(ai_limiter, authenticate=require_form_author)
 
 
 async def test_ai_prompt(

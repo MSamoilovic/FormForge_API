@@ -13,6 +13,7 @@ Built with **FastAPI** and following **Clean Architecture**, the codebase keeps 
 - **AI form generation** — turn a plain-text description into a form schema via an OpenAI-compatible provider (Gemini by default)
 - **Excel import** — download a template, then upload a filled `.xlsx` to generate a form
 - **Authentication** — JWT (access + refresh) and API keys for machine-to-machine access, with role-based access control
+- **User administration** — a `super_admin` lists users, changes their roles, and deactivates or reactivates accounts
 
 ## Technology Stack
 
@@ -30,9 +31,9 @@ Built with **FastAPI** and following **Clean Architecture**, the codebase keeps 
 ## Architecture
 
 ```
-app/api/            → Routes (FastAPI routers) + Pydantic schemas
-app/application/    → Services (business logic) + repository interfaces
-app/domain/         → SQLAlchemy ORM models (entities)
+app/api/            → Routes (FastAPI routers), Pydantic schemas, error → HTTP mapping
+app/application/    → Commands, queries and their handlers per module (forms, submissions, auth, users) + repository interfaces
+app/domain/         → SQLAlchemy ORM entities + form definition value objects
 app/infrastructure/ → Repository implementations + DB session
 ```
 
@@ -116,6 +117,9 @@ uv run alembic downgrade -1                  # roll back one migration
 uv run seed                                  # seed test data
 uv run seed --clear                          # clear and reseed
 uv run reset-db                              # full reset (asks for confirmation)
+
+# Users
+uv run make-admin <username or email>        # make an existing user a super_admin
 ```
 
 Inside Docker, prefix with `docker compose exec api`, e.g.:
@@ -130,6 +134,27 @@ docker compose exec api uv run alembic upgrade head
 
 - **JWT** (HS256): access token (30 min) + refresh token (7 days). Obtain tokens via `POST /api/auth/login` or `/api/auth/register`.
 - **API keys** (M2M): create via `POST /api/auth/api-keys`, then send on requests using the `X-API-Key` header. Keys carry scopes (`read` / `write` / `delete`) and an optional expiry. Endpoints that accept keys take **either** a JWT or a key — the Bearer token wins when both are present, and scopes are enforced only for key-authenticated requests.
+
+### Roles
+
+| Role | Can |
+|---|---|
+| `super_admin` | Everything, including any user's forms and submissions, and user administration |
+| `form_creator` | Create and manage their own forms (the role every new account gets) |
+| `viewer` | Read only: their forms and submissions, and API keys with the `read` scope. No form authoring, AI generation, or Excel import (the public Excel preview still works) |
+| `org_admin` | Reserved for organizations; can't be assigned yet |
+
+Registration always creates a `form_creator`. To get the first `super_admin`, register an account and run `uv run make-admin <username or email>`. From then on, a `super_admin` manages users through the API (JWT only):
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/admin/users` | List all users |
+| `GET /api/admin/users/{id}` | Get one user |
+| `PUT /api/admin/users/{id}/role` | Change a user's role (`{"role": "viewer"}`) |
+| `POST /api/admin/users/{id}/deactivate` | Deactivate an account: no login, refresh, or API keys |
+| `POST /api/admin/users/{id}/activate` | Reactivate an account |
+
+Changes apply on the user's next request, including to tokens and keys they already have. An admin can't change their own role or deactivate themselves.
 
 ## Environment Variables
 

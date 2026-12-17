@@ -1,5 +1,12 @@
-"""Access rules for forms, shared by the forms and submissions modules."""
+"""Access rules for forms, shared by the forms and submissions modules.
 
+`auth` uses `can_author_forms` too, to keep a `viewer` from creating API keys
+that could only fail (`write`/`delete` scopes), and the API layer uses
+`ensure_can_author_forms` on routes that help author forms without saving
+one (AI generation, Excel import).
+"""
+
+from app.application.errors import PermissionDeniedError
 from app.domain.entities.form import Form
 from app.domain.entities.user import User, UserRole
 
@@ -11,6 +18,14 @@ def can_author_forms(user: User) -> bool:
     (e.g. created before its role was lowered).
     """
     return user.role != UserRole.VIEWER
+
+
+def ensure_can_author_forms(user: User) -> None:
+    """Raise PermissionDeniedError unless `can_author_forms(user)`."""
+    if not can_author_forms(user):
+        raise PermissionDeniedError(
+            "Your role does not allow creating or modifying forms"
+        )
 
 
 def can_manage_form(form: Form, user: User) -> bool:

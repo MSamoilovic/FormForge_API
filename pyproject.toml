@@ -28,6 +28,7 @@ dependencies = [
 dev = "scripts:run_dev"
 seed = "scripts:seed_db"
 reset-db = "scripts:reset_db"
+make-admin = "scripts:make_admin"
 
 [build-system]
 requires = ["hatchling"]
@@ -115,8 +116,18 @@ forbidden_modules = ["fastapi", "starlette"]
 [[tool.importlinter.contracts]]
 name = "Application modules are independent"
 type = "independence"
-modules = ["app.application.forms", "app.application.submissions", "app.application.auth"]
-ignore_imports = ["app.application.submissions.* -> app.application.forms.access"]
+modules = [
+    "app.application.forms",
+    "app.application.submissions",
+    "app.application.auth",
+    "app.application.users",
+]
+# forms.access holds the role rule for authoring forms, which submissions
+# (reading) and auth (API key scopes) also apply.
+ignore_imports = [
+    "app.application.submissions.* -> app.application.forms.access",
+    "app.application.auth.* -> app.application.forms.access",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

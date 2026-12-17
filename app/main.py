@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.errors import register_exception_handlers
+from app.api.v1.admin import router as admin_routes
 from app.api.v1.ai import router as ai_routes
 from app.api.v1.auth import router as auth_routes
 from app.api.v1.form_import import router as form_import_routes
@@ -48,6 +49,7 @@ app.include_router(form_routes, prefix="/api/forms", tags=["Forms"])
 app.include_router(form_import_routes, prefix="/api")
 app.include_router(submission_routes, prefix="/api/submissions", tags=["Submissions"])
 app.include_router(ai_routes, prefix="/api/ai", tags=["AI"])
+app.include_router(admin_routes, prefix="/api")
 
 
 @app.get("/api/health")

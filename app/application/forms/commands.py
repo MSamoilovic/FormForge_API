@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from app.application.errors import NotFoundError, PermissionDeniedError
-from app.application.forms.access import can_author_forms, can_manage_form
+from app.application.forms.access import can_manage_form, ensure_can_author_forms
 from app.application.interfaces.form_repository import IFormRepository
 from app.domain.entities.form import Form
 from app.domain.entities.user import User
@@ -36,7 +36,7 @@ class FormCommandHandler:
         self._forms = forms
 
     async def create(self, cmd: CreateFormCommand, actor: User) -> Form:
-        _ensure_can_author(actor)
+        ensure_can_author_forms(actor)
         form = Form(**cmd.definition.model_dump(), owner_id=cmd.owner_id)
         return await self._forms.add(form)
 
@@ -58,17 +58,10 @@ class FormCommandHandler:
         NotFoundError if the form doesn't exist, PermissionDeniedError if
         `can_manage_form` denies it.
         """
-        _ensure_can_author(actor)
+        ensure_can_author_forms(actor)
         form = await self._forms.get_by_id(form_id)
         if form is None:
             raise NotFoundError("Form not found")
         if not can_manage_form(form, actor):
             raise PermissionDeniedError("Not authorized to modify this form")
         return form
-
-
-def _ensure_can_author(actor: User) -> None:
-    if not can_author_forms(actor):
-        raise PermissionDeniedError(
-            "Your role does not allow creating or modifying forms"
-        )

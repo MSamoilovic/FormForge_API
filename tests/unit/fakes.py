@@ -113,6 +113,9 @@ class InMemoryUserRepository(IUserRepository):
     async def get_by_id(self, user_id: int) -> User | None:
         return self.users.get(user_id)
 
+    async def get_all(self) -> Sequence[User]:
+        return sorted(self.users.values(), key=lambda u: u.id)
+
     async def get_by_email(self, email: str) -> User | None:
         return next((u for u in self.users.values() if u.email == email), None)
 

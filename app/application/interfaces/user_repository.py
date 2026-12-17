@@ -11,6 +11,10 @@ class IUserRepository(ABC):
         pass
 
     @abstractmethod
+    async def get_all(self) -> Sequence[User]:
+        """Every user, ordered by id (oldest account first)."""
+
+    @abstractmethod
     async def get_by_email(self, email: str) -> User | None:
         pass
 

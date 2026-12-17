@@ -246,6 +246,36 @@ async def test_create_api_key_without_expiry(handler, users):
     assert created.api_key.expires_at is None
 
 
+@pytest.mark.parametrize(
+    ("scopes", "denied"),
+    [
+        (("read", "write"), "'write'"),
+        (("delete",), "'delete'"),
+        (("write", "delete"), "'write', 'delete'"),
+    ],
+    ids=["write", "delete", "both"],
+)
+async def test_viewer_cannot_create_keys_with_authoring_scopes(
+    handler, users, scopes, denied
+):
+    # write/delete only serve form authoring, which a viewer may not do: the
+    # key would fail on every request that needs the scope.
+    viewer = await users.add(build_user(3, role=UserRole.VIEWER))
+    with pytest.raises(PermissionDeniedError, match=f"scope: {denied}$"):
+        await handler.create_api_key(
+            CreateAPIKeyCommand(name="ci", scopes=scopes), actor=viewer
+        )
+    assert users.api_keys == {}
+
+
+async def test_viewer_can_create_a_read_key(handler, users):
+    viewer = await users.add(build_user(3, role=UserRole.VIEWER))
+    created = await handler.create_api_key(
+        CreateAPIKeyCommand(name="ci", scopes=("read",)), actor=viewer
+    )
+    assert created.api_key.scopes == ["read"]
+
+
 async def test_revoke_api_key(handler, users):
     key = users.add_key(APIKey(user_id=1, name="k", is_active=True))
     await handler.revoke_api_key(

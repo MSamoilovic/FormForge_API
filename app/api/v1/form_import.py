@@ -6,10 +6,10 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
+from app.api.access import require_form_author
 from app.api.deps import get_excel_import_service
 from app.api.form_schema import FormSchemaCreate
 from app.application.forms.excel_import import ExcelImportService
-from app.core.security import get_current_user
 from app.domain.entities.user import User
 
 router = APIRouter(prefix="/forms/import", tags=["Form Import"])
@@ -120,13 +120,13 @@ async def download_template(
 )
 async def import_from_excel(
     file: UploadFile = File(..., description="Excel file (.xlsx)"),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_form_author),
     service: ExcelImportService = Depends(get_excel_import_service),
 ):
     """
     Import a form from an Excel file.
 
-    **Requires authentication.**
+    **Requires authentication** (JWT) and a role other than `viewer`.
 
     The Excel file must contain:
     - **Form** sheet with columns: name, description

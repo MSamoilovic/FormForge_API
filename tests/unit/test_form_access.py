@@ -2,7 +2,12 @@
 
 import pytest
 
-from app.application.forms.access import can_author_forms, can_manage_form
+from app.application.errors import PermissionDeniedError
+from app.application.forms.access import (
+    can_author_forms,
+    can_manage_form,
+    ensure_can_author_forms,
+)
 from app.domain.entities.user import UserRole
 from tests.unit.factories import build_form, build_user
 
@@ -44,3 +49,9 @@ def test_can_manage_form(
 )
 def test_can_author_forms(role: UserRole, allowed: bool):
     assert can_author_forms(build_user(1, role=role)) is allowed
+
+
+def test_ensure_can_author_forms():
+    ensure_can_author_forms(build_user(1))  # a form_creator passes
+    with pytest.raises(PermissionDeniedError, match="role"):
+        ensure_can_author_forms(build_user(1, role=UserRole.VIEWER))

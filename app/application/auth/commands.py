@@ -17,6 +17,7 @@ from app.application.errors import (
     NotFoundError,
     PermissionDeniedError,
 )
+from app.application.forms.access import can_author_forms
 from app.application.interfaces.user_repository import IUserRepository
 from app.core.passwords import get_password_hash, verify_password
 from app.core.time import utcnow
@@ -33,6 +34,10 @@ from app.domain.entities.api_key import (
     hash_api_key,
 )
 from app.domain.entities.user import User, UserRole
+
+# Scopes whose endpoints all author forms (create, update, delete), so a key
+# with them is useless to a role that may not author forms.
+AUTHORING_SCOPES: frozenset[APIKeyScope] = frozenset({"write", "delete"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,6 +172,16 @@ class AuthCommandHandler:
     async def create_api_key(
         self, cmd: CreateAPIKeyCommand, actor: User
     ) -> CreatedAPIKey:
+        """Raises PermissionDeniedError when the actor's role can't author
+        forms and a requested scope only serves authoring: such a key would
+        fail on every request that needs the scope."""
+        authoring_scopes = [s for s in cmd.scopes if s in AUTHORING_SCOPES]
+        if authoring_scopes and not can_author_forms(actor):
+            raise PermissionDeniedError(
+                "Your role does not allow API keys with the scope: "
+                + ", ".join(f"'{s}'" for s in authoring_scopes)
+            )
+
         key = f"ff_{token_urlsafe(32)}"
         expires_at = (
             utcnow() + timedelta(days=cmd.expires_in_days)
