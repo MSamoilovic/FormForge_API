@@ -37,3 +37,7 @@ class InvalidCredentialsError(ApplicationError):
 
 class InvalidTokenError(ApplicationError):
     """A token is malformed, expired, of the wrong type or for an unusable user."""
+
+
+class AIServiceError(ApplicationError):
+    """The AI model could not be reached or gave an unusable answer."""

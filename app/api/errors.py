@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
 from app.application.errors import (
+    AIServiceError,
     ApplicationError,
     BusinessRuleError,
     ConflictError,
@@ -25,6 +26,7 @@ _RESPONSE_BY_ERROR: dict[type[ApplicationError], tuple[int, dict[str, str] | Non
         {"WWW-Authenticate": "Bearer"},
     ),
     InvalidTokenError: (status.HTTP_401_UNAUTHORIZED, None),
+    AIServiceError: (status.HTTP_502_BAD_GATEWAY, None),
 }
 
 
