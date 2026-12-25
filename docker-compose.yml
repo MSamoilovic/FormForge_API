@@ -38,6 +38,11 @@ services:
       DB_HOST: db
       DB_PORT: "5432"
 
+    # Lets the API reach services on the host, such as a local Ollama
+    # (AI_BASE_URL=http://host.docker.internal:11434/v1/). Docker Desktop
+    # has this name already; on Linux it needs the mapping.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:

@@ -17,9 +17,6 @@ os.environ["DB_NAME"] = f"formforge_test_{uuid.uuid4().hex[:8]}"
 # Tokens signed in tests never match a real deployment's key.
 os.environ["SECRET_KEY"] = secrets.token_urlsafe(32)
 
-# Tests never call the real AI provider (the AI tests use a fake service), so
-# a placeholder key is enough and the suite runs without one in `.env` (CI).
-os.environ.setdefault("GEMINI_API_KEY", "test-placeholder")
 
 
 def pytest_addoption(parser):

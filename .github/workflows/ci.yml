@@ -81,12 +81,12 @@ jobs:
       DB_NAME: formforge_ci
     steps:
       - name: Generate per-run app settings
-        # Settings requires both. Random per run, so nothing secret-looking
+        # Settings requires it. Random per run, so nothing secret-looking
         # is committed: tests/conftest.py replaces SECRET_KEY with its own
-        # random value anyway, and no test calls the AI provider.
+        # random value anyway. AI_API_KEY is optional and no test calls the
+        # AI provider.
         run: |
           echo "SECRET_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-          echo "GEMINI_API_KEY=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6

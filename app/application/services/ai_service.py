@@ -2,7 +2,8 @@
 Service for communicating with the AI model.
 
 Uses an OpenAI-compatible interface, so the provider is a matter of
-configuration (`AI_BASE_URL` / `AI_MODEL`) rather than code. Defaults to Gemini.
+configuration (`AI_BASE_URL` / `AI_MODEL` / `AI_API_KEY`) rather than code.
+Defaults to Gemini; a local Ollama works the same way, without a key.
 
 Prompts live here, not in the routes: a route passes the user's text in and
 gets a result (or an `AIServiceError`) back.
@@ -19,6 +20,10 @@ from app.core.config import settings
 from app.domain.form_definition import FormDefinition
 
 logger = logging.getLogger(__name__)
+
+# The OpenAI client refuses to start without a key, but local providers such
+# as Ollama ignore it: this stands in when AI_API_KEY is not set.
+NO_API_KEY = "not-set"
 
 NO_RESPONSE = "Could not get a response from the AI model."
 INVALID_JSON = "AI failed to generate valid JSON."
@@ -129,8 +134,10 @@ conditions hold and hidden otherwise.
 
 Language:
 - Write 'name', 'description', 'submitMessage', labels, placeholders, \
-option labels and validation messages in the language of the user's \
-description. Ids and option values stay in English.
+option labels and validation messages in the same language as the user's \
+message: an English message gets English texts, a Serbian message gets \
+Serbian texts. Never translate them into any other language. Ids and \
+option values are always English.
 
 If the description is not about a form, still answer with the closest \
 reasonable form.
@@ -157,9 +164,10 @@ class AIService:
     def __init__(self):
         self.client = AsyncOpenAI(
             base_url=settings.AI_BASE_URL,
-            api_key=settings.GEMINI_API_KEY,
+            api_key=settings.AI_API_KEY or NO_API_KEY,
         )
         self.model = settings.AI_MODEL
+        self.reasoning_effort = settings.AI_REASONING_EFFORT
 
     async def generate_response(self, prompt: str) -> str:
         """Free-form text response to a prompt."""
@@ -212,6 +220,8 @@ class AIService:
 
     async def _complete(self, messages: list[dict[str, str]], **options) -> str:
         """One chat completion; any provider failure becomes an `AIServiceError`."""
+        if self.reasoning_effort is not None:
+            options["reasoning_effort"] = self.reasoning_effort
         try:
             response = await self.client.chat.completions.create(
                 model=self.model, messages=messages, **options

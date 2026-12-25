@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -11,12 +13,17 @@ class Settings(BaseSettings):
     DB_NAME: str
     DB_ECHO: bool = False  # Log every SQL statement (dev only)
 
-    # External APIs
-    GEMINI_API_KEY: str
-
-    # AI provider
+    # AI provider: any OpenAI-compatible API (Gemini by default, or a local
+    # Ollama at http://localhost:11434/v1/). The key is optional so the app
+    # starts without one: a local provider needs none, and with a cloud
+    # provider the AI routes answer 502 until a key is set.
+    AI_API_KEY: str | None = None
     AI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
     AI_MODEL: str = "gemini-2.5-flash"
+    # How much the model "thinks" before answering, for models that do
+    # (sent as `reasoning_effort`). Unset: the provider's default. "none"
+    # makes a local model such as gemma4 several times faster.
+    AI_REASONING_EFFORT: Literal["none", "low", "medium", "high"] | None = None
     # Per-user limit for the AI endpoints (in-memory, per worker process)
     AI_RATE_LIMIT_REQUESTS: int = 10
     AI_RATE_LIMIT_WINDOW_SECONDS: int = 60

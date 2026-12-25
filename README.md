@@ -58,7 +58,7 @@ cd FormForge_API
 cp env.template .env
 ```
 
-Open `.env` and set the database credentials, `GEMINI_API_KEY`, and a `SECRET_KEY`. The secret key is **required** — generate one with:
+Open `.env` and set the database credentials and a `SECRET_KEY`. AI settings are optional: set `AI_API_KEY` for Gemini, or point `AI_BASE_URL`/`AI_MODEL` at a local Ollama (see `env.template`). The secret key is **required** — generate one with:
 
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(32))"
@@ -166,8 +166,9 @@ Copy `env.template` to `.env`. Key variables:
 | `DB_ECHO` | Log every SQL statement (default `false`; dev only) |
 | `SECRET_KEY` | JWT signing key — **required, no default** |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`, `REFRESH_TOKEN_EXPIRE_DAYS` | JWT lifetimes |
-| `GEMINI_API_KEY` | API key for the AI provider |
-| `AI_BASE_URL`, `AI_MODEL` | AI provider endpoint and model (OpenAI-compatible; defaults to Gemini) |
+| `AI_API_KEY` | API key for the AI provider (optional; a local Ollama needs none) |
+| `AI_BASE_URL`, `AI_MODEL` | AI provider endpoint and model (OpenAI-compatible; defaults to Gemini, e.g. `http://localhost:11434/v1/` and `gemma4:e4b` for Ollama) |
+| `AI_REASONING_EFFORT` | `none`/`low`/`medium`/`high`, for models that think before answering (unset: provider default; `none` makes gemma4 much faster) |
 
 ---
 

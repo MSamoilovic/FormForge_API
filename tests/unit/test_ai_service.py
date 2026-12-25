@@ -10,9 +10,12 @@ from app.application.services.ai_service import (
     FORM_GENERATION_EXAMPLE,
     FORM_GENERATION_PROMPT,
     INVALID_JSON,
+    NO_API_KEY,
     NO_RESPONSE,
     SCHEMA_MISMATCH,
+    AIService,
 )
+from app.core.config import settings
 from app.domain.form_definition import FormDefinition
 from tests.support import ai_service_with_fake_model
 
@@ -128,3 +131,28 @@ async def test_generate_response_provider_error_is_an_ai_service_error():
 
     with pytest.raises(AIServiceError, match=NO_RESPONSE):
         await service.generate_response("Hi")
+
+
+def test_without_an_api_key_the_client_gets_a_placeholder(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Local providers (Ollama) need no key, and the OpenAI client refuses
+    to start without one."""
+    monkeypatch.setattr(settings, "AI_API_KEY", None)
+    assert AIService().client.api_key == NO_API_KEY
+
+    monkeypatch.setattr(settings, "AI_API_KEY", "real-key")
+    assert AIService().client.api_key == "real-key"
+
+
+async def test_reasoning_effort_is_sent_only_when_set(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    service, completions = ai_service_with_fake_model("Hello!")
+    await service.generate_response("Hi")
+    assert "reasoning_effort" not in completions.calls[0]
+
+    monkeypatch.setattr(settings, "AI_REASONING_EFFORT", "none")
+    service, completions = ai_service_with_fake_model(json.dumps(GENERATED_FORM))
+    await service.generate_form("A contact form")
+    assert completions.calls[0]["reasoning_effort"] == "none"
