@@ -2,7 +2,11 @@
 
 import pytest
 
-from app.application.errors import NotFoundError, PermissionDeniedError
+from app.application.errors import (
+    BusinessRuleError,
+    NotFoundError,
+    PermissionDeniedError,
+)
 from app.application.submissions.commands import (
     SubmissionCommandHandler,
     SubmitResponseCommand,
@@ -61,6 +65,15 @@ async def test_submit_to_a_missing_form_stores_nothing(forms):
     with pytest.raises(NotFoundError, match="Form not found"):
         await SubmissionCommandHandler(repo, forms).submit(
             SubmitResponseCommand(form_id=9, data={})
+        )
+    assert repo.submissions == []
+
+
+async def test_submit_that_does_not_fit_the_form_stores_nothing(forms):
+    repo = InMemorySubmissionRepository()
+    with pytest.raises(BusinessRuleError, match="Unknown fields: 'zip'"):
+        await SubmissionCommandHandler(repo, forms).submit(
+            SubmitResponseCommand(form_id=1, data={"q": "hi", "zip": "1"})
         )
     assert repo.submissions == []
 

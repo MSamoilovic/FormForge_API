@@ -3,6 +3,7 @@
 import httpx
 import pytest
 
+from app.core.config import settings
 from tests.e2e.conftest import RegisteredUser, SetRole
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -77,3 +78,13 @@ async def test_preview_rejects_bad_files(
         files={"file": (filename, content, media_type)},
     )
     assert r.status_code == 400
+
+
+async def test_oversized_upload_is_refused(client: httpx.AsyncClient):
+    r = await client.post(
+        "/api/forms/import/excel/preview",
+        files={
+            "file": ("big.xlsx", b"x" * (settings.EXCEL_IMPORT_MAX_BYTES + 1), XLSX)
+        },
+    )
+    assert r.status_code == 413

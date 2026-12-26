@@ -7,6 +7,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
+from app.core.passwords import MAX_PASSWORD_BYTES
 from app.domain.entities.api_key import APIKeyScope
 from app.domain.entities.user import UserRole
 
@@ -14,7 +15,14 @@ from app.domain.entities.user import UserRole
 
 
 def validate_password_strength(v: str) -> str:
-    """Password must contain at least one uppercase letter, one lowercase, and one digit."""
+    """Password must contain at least one uppercase letter, one lowercase, and
+    one digit, and fit in bcrypt's 72 bytes (fewer characters than 72 when
+    some take more than one byte in UTF-8)."""
+    if len(v.encode("utf-8")) > MAX_PASSWORD_BYTES:
+        raise ValueError(
+            f"Password must be at most {MAX_PASSWORD_BYTES} bytes "
+            "(characters outside ASCII take 2-4 bytes each)"
+        )
     if not re.search(r"[A-Z]", v):
         raise ValueError("Password must contain at least one uppercase letter")
     if not re.search(r"[a-z]", v):

@@ -4,8 +4,8 @@ import uvicorn
 
 
 def run_dev():
-    """Run the development server with hot reload."""
-    uvicorn.run("app.main:app", reload=True)
+    """Run the development server with hot reload on http://localhost:8001."""
+    uvicorn.run("app.main:app", port=8001, reload=True)
 
 
 def seed_db():

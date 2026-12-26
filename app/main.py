@@ -20,11 +20,31 @@ app = FastAPI(
 
 register_exception_handlers(app)
 
-# Added first, so it runs inside CORS: an unhandled exception becomes a JSON
-# 500 that still gets CORS headers (the last middleware added is outermost).
+# --- Middleware ---
+# Starlette runs the last one added outermost. CORS is added last, so every
+# response, including the 500 and 413 the middlewares below send themselves,
+# passes through it and keeps its CORS headers: without them a browser
+# reports a CORS failure instead of the actual error.
+
+# An unhandled exception becomes a JSON 500 (innermost: it sees errors from
+# the routes, not from the middlewares outside it).
 app.add_middleware(UnhandledErrorMiddleware)
 
-# --- CORS Middleware ---
+# Public submission endpoint: cap the payload so anonymous clients can't push
+# arbitrarily large blobs into the database (full spam protection comes in D4).
+app.add_middleware(
+    BodySizeLimitMiddleware,
+    max_bytes=settings.SUBMISSION_MAX_BYTES,
+    path_pattern=r"/api/submissions/\d+/submissions/?",
+)
+
+# Excel uploads, including the public preview: openpyxl parses the whole file.
+app.add_middleware(
+    BodySizeLimitMiddleware,
+    max_bytes=settings.EXCEL_IMPORT_MAX_BYTES,
+    path_pattern=r"/api/forms/import/excel(/preview)?/?",
+)
+
 origins = [
     "http://localhost:4200",  # Angular default port
     "http://127.0.0.1:4200",
@@ -39,14 +59,6 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-)
-
-# Public submission endpoint: cap the payload so anonymous clients can't push
-# arbitrarily large blobs into the database (full spam protection comes in D4).
-app.add_middleware(
-    BodySizeLimitMiddleware,
-    max_bytes=settings.SUBMISSION_MAX_BYTES,
-    path_pattern=r"/api/submissions/\d+/submissions/?",
 )
 
 app.include_router(auth_routes, prefix="/api")

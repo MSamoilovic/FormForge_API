@@ -44,7 +44,8 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "${API_PORT:-8000}:8000"
+      # Host port 8001 by default, the same as `uv run dev`.
+      - "${API_PORT:-8001}:8000"
     depends_on:
       db:
         condition: service_healthy

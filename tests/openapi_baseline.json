@@ -1011,6 +1011,8 @@
    "PromptRequest": {
     "properties": {
      "prompt": {
+      "maxLength": 4000,
+      "minLength": 1,
       "title": "Prompt",
       "type": "string"
      }

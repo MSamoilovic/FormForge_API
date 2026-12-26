@@ -1,6 +1,7 @@
 """AIService: what it sends to the OpenAI-compatible client and what it returns."""
 
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -156,3 +157,36 @@ async def test_reasoning_effort_is_sent_only_when_set(
     service, completions = ai_service_with_fake_model(json.dumps(GENERATED_FORM))
     await service.generate_form("A contact form")
     assert completions.calls[0]["reasoning_effort"] == "none"
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        SimpleNamespace(choices=[]),
+        SimpleNamespace(choices=None),
+        SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content=None))]
+        ),
+    ],
+    ids=["no-choices", "choices-none", "content-none"],
+)
+async def test_an_answer_without_content_is_an_ai_service_error(answer):
+    # Before: json.loads(None) or choices[0] raised outside the error
+    # handling, so the route answered 500 instead of 502.
+    service, completions = ai_service_with_fake_model("unused")
+
+    async def create(**kwargs):
+        completions.calls.append(kwargs)
+        return answer
+
+    completions.create = create
+    with pytest.raises(AIServiceError, match=NO_RESPONSE):
+        await service.generate_form("A contact form")
+    with pytest.raises(AIServiceError, match=NO_RESPONSE):
+        await service.generate_response("Hi")
+
+
+def test_client_timeout_and_retries():
+    client = AIService().client
+    assert client.timeout == settings.AI_TIMEOUT_SECONDS
+    assert client.max_retries == 1

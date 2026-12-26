@@ -17,6 +17,11 @@ os.environ["DB_NAME"] = f"formforge_test_{uuid.uuid4().hex[:8]}"
 # Tokens signed in tests never match a real deployment's key.
 os.environ["SECRET_KEY"] = secrets.token_urlsafe(32)
 
+# Every e2e test registers its users from the same client address: the
+# per-IP limit on /register and /login would stop the suite. The tests of
+# the limit itself lower it on the limiter.
+os.environ["AUTH_RATE_LIMIT_REQUESTS"] = "1000000"
+
 
 def pytest_addoption(parser):
     parser.addoption(

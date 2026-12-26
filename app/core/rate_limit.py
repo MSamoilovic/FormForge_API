@@ -11,7 +11,7 @@ import time
 from collections import defaultdict, deque
 from collections.abc import Awaitable, Callable
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 
 from app.core.security import get_current_user
 from app.domain.entities.user import User
@@ -58,13 +58,35 @@ def rate_limit_per_user(
     """
 
     async def checker(current_user: User = Depends(authenticate)) -> User:
-        retry_after = limiter.hit(str(current_user.id))
-        if retry_after is not None:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Rate limit exceeded. Try again later.",
-                headers={"Retry-After": str(max(1, math.ceil(retry_after)))},
-            )
+        _hit_or_429(limiter, f"user:{current_user.id}")
         return current_user
 
     return checker
+
+
+def rate_limit_per_ip(limiter: SlidingWindowLimiter):
+    """Dependency factory for routes without a user (login, registration):
+    apply `limiter` per client IP address.
+
+    The address is the one the server sees. Behind a reverse proxy, run
+    uvicorn with `--proxy-headers` and `--forwarded-allow-ips`, or every
+    client shares the proxy's address and therefore one budget.
+
+    Raises 429 with a `Retry-After` header once the address exceeds the limit.
+    """
+
+    async def checker(request: Request) -> None:
+        host = request.client.host if request.client else "unknown"
+        _hit_or_429(limiter, f"ip:{host}")
+
+    return checker
+
+
+def _hit_or_429(limiter: SlidingWindowLimiter, key: str) -> None:
+    retry_after = limiter.hit(key)
+    if retry_after is not None:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Rate limit exceeded. Try again later.",
+            headers={"Retry-After": str(max(1, math.ceil(retry_after)))},
+        )

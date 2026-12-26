@@ -7,6 +7,7 @@ from collections.abc import Iterator
 import httpx
 import pytest
 
+from app.api.ai_schema import MAX_PROMPT_LENGTH
 from app.api.deps import get_ai_service
 from app.api.v1.ai import ai_limiter
 from app.main import app
@@ -131,3 +132,14 @@ async def test_bad_ai_output_is_a_502(
     r = await client.post(URL, json=PROMPT, headers=owner.headers)
     assert r.status_code == 502
     assert r.json() == {"detail": detail}
+
+
+@pytest.mark.parametrize(
+    "prompt", ["", "x" * (MAX_PROMPT_LENGTH + 1)], ids=["empty", "too-long"]
+)
+async def test_prompt_length_is_limited(
+    client: httpx.AsyncClient, owner: RegisteredUser, ai: FakeCompletions, prompt: str
+):
+    r = await client.post(URL, json={"prompt": prompt}, headers=owner.headers)
+    assert r.status_code == 422
+    assert ai.calls == []

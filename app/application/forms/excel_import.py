@@ -7,6 +7,7 @@ Supports:
 - Converting to a FormDefinition
 """
 
+import zipfile
 from io import BytesIO
 
 from openpyxl import Workbook, load_workbook
@@ -30,6 +31,13 @@ ALLOWED_FIELD_TYPES = {
 
 # Types that require options
 TYPES_REQUIRING_OPTIONS = {"select", "radio"}
+
+# Limits for untrusted uploads. An .xlsx is a zip: a small upload can unpack
+# into far more XML than openpyxl should parse (a "zip bomb"). zipfile never
+# yields more than an entry's declared size, so checking the declared sizes
+# bounds what openpyxl reads. A real form template unpacks to a few dozen KB.
+MAX_UNPACKED_BYTES = 20 * 1024 * 1024
+MAX_FIELDS = 200
 
 # Excel styling
 HEADER_FILL = PatternFill(start_color="4472C4", end_color="4472C4", fill_type="solid")
@@ -188,6 +196,17 @@ class ExcelImportService:
         """
         errors = []
 
+        unpacked = _declared_unpacked_size(file_content)
+        if unpacked is not None and unpacked > MAX_UNPACKED_BYTES:
+            return (
+                False,
+                None,
+                [
+                    "Excel file is too large: it unpacks to more than "
+                    f"{MAX_UNPACKED_BYTES // (1024 * 1024)} MB"
+                ],
+            )
+
         try:
             wb = load_workbook(filename=BytesIO(file_content), data_only=True)
         # openpyxl raises many unrelated types for a broken upload (BadZipFile,
@@ -237,12 +256,12 @@ class ExcelImportService:
         # Expected headers
         headers = self._get_row_values(ws, 1)
 
-        if not headers or "name" not in [h.lower() if h else "" for h in headers]:
+        # Map headers to column indexes (case-insensitive). str(): a header
+        # cell may hold a number or a date, not only text.
+        header_map = {str(h).lower().strip(): i for i, h in enumerate(headers) if h}
+        if "name" not in header_map:
             errors.append("Form sheet: Missing 'name' column")
             return form_data, errors
-
-        # Map headers to column indexes
-        header_map = {h.lower(): i for i, h in enumerate(headers) if h}
 
         # Read data from row 2
         values = self._get_row_values(ws, 2)
@@ -303,6 +322,10 @@ class ExcelImportService:
 
             # Stop at the first empty row
             if not values or all(v is None or str(v).strip() == "" for v in values):
+                break
+
+            if row_num - 1 > MAX_FIELDS:
+                errors.append(f"Too many fields: at most {MAX_FIELDS} are allowed")
                 break
 
             field, field_errors = self._parse_field_row(
@@ -502,3 +525,13 @@ class ExcelImportService:
         for cell in ws[row]:
             values.append(cell.value)
         return values
+
+
+def _declared_unpacked_size(file_content: bytes) -> int | None:
+    """Total size the zip entries declare once unpacked, or None if the
+    content isn't a zip (load_workbook then reports it as invalid)."""
+    try:
+        with zipfile.ZipFile(BytesIO(file_content)) as archive:
+            return sum(info.file_size for info in archive.infolist())
+    except zipfile.BadZipFile:
+        return None

@@ -1,7 +1,12 @@
 from typing import Literal
 
-from pydantic import computed_field
+from pydantic import computed_field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Example values from env.template: an app started with one of them signs
+# tokens anyone can forge.
+PLACEHOLDER_SECRET_KEYS = frozenset({"your-super-secret-key-change-in-production"})
+MIN_SECRET_KEY_LENGTH = 32
 
 
 class Settings(BaseSettings):
@@ -27,11 +32,21 @@ class Settings(BaseSettings):
     # Per-user limit for the AI endpoints (in-memory, per worker process)
     AI_RATE_LIMIT_REQUESTS: int = 10
     AI_RATE_LIMIT_WINDOW_SECONDS: int = 60
+    # Seconds to wait for the AI provider (one retry after a failure). A
+    # local model can take minutes for a form with its thinking on.
+    AI_TIMEOUT_SECONDS: float = 120
+    # Per client IP: login and registration attempts (brute force, mass
+    # sign-ups). In-memory, per worker process, like the AI limit.
+    AUTH_RATE_LIMIT_REQUESTS: int = 10
+    AUTH_RATE_LIMIT_WINDOW_SECONDS: int = 60
+
     # Registers POST /api/ai/test-prompt (free-form prompt). Dev only.
     AI_TEST_PROMPT_ENABLED: bool = False
 
     # Max request body size for submitting a form response
     SUBMISSION_MAX_BYTES: int = 64 * 1024
+    # Max request body size for an Excel upload (/api/forms/import/excel*)
+    EXCEL_IMPORT_MAX_BYTES: int = 1024 * 1024
 
     # JWT Authentication
     # Required — no default. Generate with:
@@ -44,6 +59,21 @@ class Settings(BaseSettings):
     # App settings
     RUN_SEED: bool = False
     CLEAR_DATA: bool = False
+
+    @field_validator("SECRET_KEY")
+    @classmethod
+    def _secret_key_is_strong(cls, value: str) -> str:
+        if value in PLACEHOLDER_SECRET_KEYS:
+            raise ValueError(
+                "SECRET_KEY is still the example value from env.template; "
+                'generate one: python -c "import secrets; '
+                'print(secrets.token_urlsafe(32))"'
+            )
+        if len(value) < MIN_SECRET_KEY_LENGTH:
+            raise ValueError(
+                f"SECRET_KEY must be at least {MIN_SECRET_KEY_LENGTH} characters"
+            )
+        return value
 
     @computed_field
     @property

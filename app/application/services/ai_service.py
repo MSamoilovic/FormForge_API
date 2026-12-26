@@ -165,6 +165,10 @@ class AIService:
         self.client = AsyncOpenAI(
             base_url=settings.AI_BASE_URL,
             api_key=settings.AI_API_KEY or NO_API_KEY,
+            # The client's own default is 10 minutes, retried twice: a stuck
+            # provider would hold the request for half an hour.
+            timeout=settings.AI_TIMEOUT_SECONDS,
+            max_retries=1,
         )
         self.model = settings.AI_MODEL
         self.reasoning_effort = settings.AI_REASONING_EFFORT
@@ -229,4 +233,11 @@ class AIService:
         except Exception as err:
             logger.exception("AI request failed")
             raise AIServiceError(NO_RESPONSE) from err
-        return response.choices[0].message.content
+
+        # A provider may answer without a choice or with empty content (e.g.
+        # a filtered answer): that is no response, not a crash.
+        content = response.choices[0].message.content if response.choices else None
+        if content is None:
+            logger.error("AI response had no content: %r", response)
+            raise AIServiceError(NO_RESPONSE)
+        return content

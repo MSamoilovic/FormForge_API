@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 from openpyxl import Workbook
 
+from app.application.forms import excel_import
 from app.application.forms.excel_import import ExcelImportService
 from app.domain.form_definition import FieldType
 
@@ -281,3 +282,27 @@ def test_all_row_errors_are_collected():
         "Row 3: Field 'a' of type 'select' requires options",
         "Row 4: Field label is required",
     ]
+
+
+# --- Untrusted uploads ---
+
+
+def test_a_number_in_the_form_header_row_is_not_a_crash():
+    # Before: AttributeError (header.lower() on an int), a 500.
+    success, form, errors = _parse(_workbook(form=[["name", 2024], ["Survey", "x"]]))
+    assert (success, errors) == (True, [])
+    assert form.name == "Survey"
+
+
+def test_a_file_that_unpacks_too_large_is_refused(monkeypatch):
+    monkeypatch.setattr(excel_import, "MAX_UNPACKED_BYTES", 1000)
+    (error,) = _errors(_workbook())
+    assert error.startswith("Excel file is too large")
+
+
+def test_too_many_fields(monkeypatch):
+    monkeypatch.setattr(excel_import, "MAX_FIELDS", 2)
+    rows = [[f"f{i}", f"Field {i}", "text"] for i in range(3)]
+    assert _errors(_workbook(fields=rows)) == ["Too many fields: at most 2 are allowed"]
+    success, form, _ = _parse(_workbook(fields=rows[:2]))
+    assert success and len(form.fields) == 2

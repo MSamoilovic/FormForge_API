@@ -164,7 +164,10 @@ Copy `env.template` to `.env`. Key variables:
 |---|---|
 | `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`, `DB_NAME` | PostgreSQL connection |
 | `DB_ECHO` | Log every SQL statement (default `false`; dev only) |
-| `SECRET_KEY` | JWT signing key — **required, no default** |
+| `SECRET_KEY` | JWT signing key — **required, no default**; at least 32 characters |
+| `AUTH_RATE_LIMIT_REQUESTS`, `AUTH_RATE_LIMIT_WINDOW_SECONDS` | Per-IP limit on login and registration (default 10 per 60 s) |
+| `EXCEL_IMPORT_MAX_BYTES` | Max Excel upload size (default 1 MiB) |
+| `AI_TIMEOUT_SECONDS` | How long to wait for the AI provider (default 120) |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`, `REFRESH_TOKEN_EXPIRE_DAYS` | JWT lifetimes |
 | `AI_API_KEY` | API key for the AI provider (optional; a local Ollama needs none) |
 | `AI_BASE_URL`, `AI_MODEL` | AI provider endpoint and model (OpenAI-compatible; defaults to Gemini, e.g. `http://localhost:11434/v1/` and `gemma4:e4b` for Ollama) |

@@ -5,6 +5,7 @@ API endpoints for importing forms from Excel files.
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 
 from app.api.access import require_form_author
 from app.api.deps import get_excel_import_service
@@ -61,7 +62,9 @@ async def _read_xlsx_upload(file: UploadFile) -> bytes:
 async def _parse_upload(file: UploadFile, service: ExcelImportService):
     """Shared parse flow: read, parse, and return the success or 400 error response."""
     content = await _read_xlsx_upload(file)
-    success, definition, errors = service.parse_excel(content)
+    # openpyxl is synchronous and CPU-bound: in the event loop it would stall
+    # every other request while it parses.
+    success, definition, errors = await run_in_threadpool(service.parse_excel, content)
 
     if not success:
         return JSONResponse(

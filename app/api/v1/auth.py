@@ -31,10 +31,23 @@ from app.application.auth.commands import (
 )
 from app.application.auth.queries import AuthQueryHandler
 from app.application.auth.results import AuthResult, CreatedAPIKey, TokenPair
+from app.core.config import settings
+from app.core.rate_limit import SlidingWindowLimiter, rate_limit_per_ip
 from app.core.security import get_current_user
 from app.domain.entities.user import User
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+# Per client IP, one budget per route: password guessing on /login, mass
+# sign-ups on /register. Every attempt counts, successful or not.
+login_limiter = SlidingWindowLimiter(
+    limit=settings.AUTH_RATE_LIMIT_REQUESTS,
+    window_seconds=settings.AUTH_RATE_LIMIT_WINDOW_SECONDS,
+)
+register_limiter = SlidingWindowLimiter(
+    limit=settings.AUTH_RATE_LIMIT_REQUESTS,
+    window_seconds=settings.AUTH_RATE_LIMIT_WINDOW_SECONDS,
+)
 
 
 # --- Result -> response mapping ---
@@ -75,6 +88,7 @@ def _to_api_key_created(created: CreatedAPIKey) -> APIKeyCreatedResponse:
     status_code=status.HTTP_201_CREATED,
     summary="Register new user",
     description="Create a new user account and return authentication tokens.",
+    dependencies=[Depends(rate_limit_per_ip(register_limiter))],
 )
 async def register(
     user_data: UserRegister,
@@ -104,6 +118,7 @@ async def register(
     response_model=UserWithTokenResponse,
     summary="Login user",
     description="Authenticate user with email or username and return access and refresh tokens.",
+    dependencies=[Depends(rate_limit_per_ip(login_limiter))],
 )
 async def login(
     login_data: UserLogin,
