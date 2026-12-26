@@ -18,7 +18,6 @@ os.environ["DB_NAME"] = f"formforge_test_{uuid.uuid4().hex[:8]}"
 os.environ["SECRET_KEY"] = secrets.token_urlsafe(32)
 
 
-
 def pytest_addoption(parser):
     parser.addoption(
         "--update-openapi-baseline",

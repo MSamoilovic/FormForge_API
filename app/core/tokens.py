@@ -6,13 +6,14 @@ the library can be replaced without touching them.
 
 from datetime import timedelta
 
-from jose import JWTError, jwt
+import jwt
 
 from app.core.config import settings
 from app.core.time import utcnow
 
-# Raised by `decode_token` for a malformed, tampered or expired token.
-TokenError = JWTError
+# Raised by `decode_token` for a malformed, tampered or expired token (the
+# base class of every PyJWT error).
+TokenError = jwt.PyJWTError
 
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
@@ -67,6 +68,13 @@ def decode_token(token: str) -> dict:
         Decoded payload
 
     Raises:
-        TokenError: If the token is invalid or expired
+        TokenError: If the token is invalid or expired, is signed with another
+            algorithm than `settings.ALGORITHM`, or lacks `exp`
     """
-    return jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+    return jwt.decode(
+        token,
+        settings.SECRET_KEY,
+        algorithms=[settings.ALGORITHM],
+        # Every token this app issues expires: one without `exp` isn't ours.
+        options={"require": ["exp"]},
+    )
