@@ -10,6 +10,7 @@ from app.api.v1.forms import router as form_routes
 from app.api.v1.submissions import router as submission_routes
 from app.core.body_limit import BodySizeLimitMiddleware
 from app.core.config import settings
+from app.core.error_middleware import UnhandledErrorMiddleware
 
 app = FastAPI(
     title="FormForge API",
@@ -18,6 +19,10 @@ app = FastAPI(
 )
 
 register_exception_handlers(app)
+
+# Added first, so it runs inside CORS: an unhandled exception becomes a JSON
+# 500 that still gets CORS headers (the last middleware added is outermost).
+app.add_middleware(UnhandledErrorMiddleware)
 
 # --- CORS Middleware ---
 origins = [
