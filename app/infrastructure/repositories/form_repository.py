@@ -21,15 +21,15 @@ class FormRepository(IFormRepository):
 
     async def add(self, form: Form) -> Form:
         self.db.add(form)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(form)
         return form
 
     async def save(self, form: Form) -> Form:
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(form)
         return form
 
     async def delete(self, form: Form) -> None:
         await self.db.delete(form)
-        await self.db.commit()
+        await self.db.flush()

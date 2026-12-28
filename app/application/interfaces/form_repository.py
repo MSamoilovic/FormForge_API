@@ -15,12 +15,12 @@ class IFormRepository(ABC):
 
     @abstractmethod
     async def add(self, form: Form) -> Form:
-        """Persist a new form and return it with its generated id."""
+        """Stage a new form and return it with its generated id."""
 
     @abstractmethod
     async def save(self, form: Form) -> Form:
-        """Commit changes made to an existing form."""
+        """Flush changes made to an existing form and return it refreshed."""
 
     @abstractmethod
     async def delete(self, form: Form) -> None:
-        """Delete the form (its submissions go with it)."""
+        """Stage the form's deletion (its submissions go with it)."""

@@ -37,12 +37,12 @@ class UserRepository(IUserRepository):
 
     async def add(self, user: User) -> User:
         self.db.add(user)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(user)
         return user
 
     async def save(self, user: User) -> User:
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(user)
         return user
 
@@ -56,9 +56,9 @@ class UserRepository(IUserRepository):
 
     async def add_api_key(self, api_key: APIKey) -> APIKey:
         self.db.add(api_key)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(api_key)
         return api_key
 
     async def save_api_key(self, api_key: APIKey) -> None:
-        await self.db.commit()
+        await self.db.flush()

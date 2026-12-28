@@ -13,13 +13,19 @@ from app.application.forms.queries import FormQueryHandler
 from app.domain.entities.user import UserRole
 from app.domain.form_definition import FormDefinition
 from tests.unit.factories import build_form, build_user
-from tests.unit.fakes import InMemoryFormRepository
+from tests.unit.fakes import InMemoryFormRepository, InMemoryUnitOfWork
 
 OWNER = build_user(1)
 STRANGER = build_user(2)
 ADMIN = build_user(3, role=UserRole.SUPER_ADMIN)
 # A viewer that owns form 1 in the tests below: ownership alone is not enough.
 VIEWER = build_user(4, role=UserRole.VIEWER)
+
+
+def _commands(
+    repo: InMemoryFormRepository, uow: InMemoryUnitOfWork | None = None
+) -> FormCommandHandler:
+    return FormCommandHandler(repo, uow or InMemoryUnitOfWork())
 
 
 def _definition(**values) -> FormDefinition:
@@ -38,10 +44,10 @@ def _partial(**values) -> tuple[FormDefinition, frozenset[str]]:
 
 
 async def test_create_stores_the_definition_with_its_owner():
-    repo = InMemoryFormRepository()
+    repo, uow = InMemoryFormRepository(), InMemoryUnitOfWork()
     definition = _definition(description="D", theme={"primaryColor": "#000"})
 
-    form = await FormCommandHandler(repo).create(
+    form = await _commands(repo, uow).create(
         CreateFormCommand(definition=definition, owner_id=OWNER.id), actor=OWNER
     )
 
@@ -51,6 +57,7 @@ async def test_create_stores_the_definition_with_its_owner():
     assert form.description == "D"
     assert form.fields[0]["id"] == "a"
     assert form.theme["primaryColor"] == "#000"
+    assert uow.commits == 1
 
 
 async def test_create_normalizes_legacy_field_types():
@@ -58,7 +65,7 @@ async def test_create_normalizes_legacy_field_types():
     definition = FormDefinition.model_validate(
         {"name": "x", "fields": [{"id": "a", "type": "TEXT_AREA", "label": "A"}]}
     )
-    form = await FormCommandHandler(repo).create(
+    form = await _commands(repo).create(
         CreateFormCommand(definition=definition, owner_id=OWNER.id), actor=OWNER
     )
     assert form.fields[0]["type"] == "textArea"
@@ -67,7 +74,7 @@ async def test_create_normalizes_legacy_field_types():
 async def test_viewer_cannot_create_a_form():
     repo = InMemoryFormRepository()
     with pytest.raises(PermissionDeniedError, match="role does not allow"):
-        await FormCommandHandler(repo).create(
+        await _commands(repo).create(
             CreateFormCommand(definition=_definition(), owner_id=VIEWER.id),
             actor=VIEWER,
         )
@@ -79,11 +86,11 @@ async def test_viewer_cannot_create_a_form():
 
 async def test_update_applies_only_the_changed_fields():
     form = build_form(1, owner_id=OWNER.id)
-    repo = InMemoryFormRepository(form)
+    repo, uow = InMemoryFormRepository(form), InMemoryUnitOfWork()
     definition, changed = _partial(name="Renamed")
     assert changed == {"name", "fields"}  # both are required in the body
 
-    updated = await FormCommandHandler(repo).update(
+    updated = await _commands(repo, uow).update(
         UpdateFormCommand(form_id=1, definition=definition, changed_fields=changed),
         actor=OWNER,
     )
@@ -95,13 +102,14 @@ async def test_update_applies_only_the_changed_fields():
     assert updated.submitMessage == "Thanks"
     assert updated.theme == {"primaryColor": "#123456"}
     assert repo.saved == 1
+    assert uow.commits == 1
 
 
 async def test_update_can_clear_a_field_that_was_sent_as_null():
     repo = InMemoryFormRepository(build_form(1, owner_id=OWNER.id))
     definition, changed = _partial(theme=None)
 
-    updated = await FormCommandHandler(repo).update(
+    updated = await _commands(repo).update(
         UpdateFormCommand(form_id=1, definition=definition, changed_fields=changed),
         actor=OWNER,
     )
@@ -111,7 +119,7 @@ async def test_update_can_clear_a_field_that_was_sent_as_null():
 async def test_super_admin_may_update_any_form():
     repo = InMemoryFormRepository(build_form(1, owner_id=OWNER.id))
     definition, changed = _partial()
-    updated = await FormCommandHandler(repo).update(
+    updated = await _commands(repo).update(
         UpdateFormCommand(form_id=1, definition=definition, changed_fields=changed),
         actor=ADMIN,
     )
@@ -120,16 +128,17 @@ async def test_super_admin_may_update_any_form():
 
 async def test_update_by_another_user_is_denied_and_changes_nothing():
     form = build_form(1, owner_id=OWNER.id)
-    repo = InMemoryFormRepository(form)
+    repo, uow = InMemoryFormRepository(form), InMemoryUnitOfWork()
     definition, changed = _partial(name="Hijacked")
 
     with pytest.raises(PermissionDeniedError, match="Not authorized to modify"):
-        await FormCommandHandler(repo).update(
+        await _commands(repo, uow).update(
             UpdateFormCommand(form_id=1, definition=definition, changed_fields=changed),
             actor=STRANGER,
         )
     assert form.name == "Form"
     assert repo.saved == 0
+    assert uow.commits == 0
 
 
 async def test_viewer_cannot_update_even_its_own_form():
@@ -138,7 +147,7 @@ async def test_viewer_cannot_update_even_its_own_form():
     definition, changed = _partial(name="Changed")
 
     with pytest.raises(PermissionDeniedError, match="role does not allow"):
-        await FormCommandHandler(repo).update(
+        await _commands(repo).update(
             UpdateFormCommand(form_id=1, definition=definition, changed_fields=changed),
             actor=VIEWER,
         )
@@ -149,7 +158,7 @@ async def test_viewer_cannot_update_even_its_own_form():
 async def test_update_missing_form():
     definition, changed = _partial()
     with pytest.raises(NotFoundError, match="Form not found"):
-        await FormCommandHandler(InMemoryFormRepository()).update(
+        await _commands(InMemoryFormRepository()).update(
             UpdateFormCommand(form_id=9, definition=definition, changed_fields=changed),
             actor=OWNER,
         )
@@ -159,23 +168,25 @@ async def test_update_missing_form():
 
 
 async def test_owner_deletes_the_form():
-    repo = InMemoryFormRepository(build_form(1, owner_id=OWNER.id))
-    await FormCommandHandler(repo).delete(DeleteFormCommand(form_id=1), actor=OWNER)
+    repo, uow = (
+        InMemoryFormRepository(build_form(1, owner_id=OWNER.id)),
+        InMemoryUnitOfWork(),
+    )
+    await _commands(repo, uow).delete(DeleteFormCommand(form_id=1), actor=OWNER)
     assert repo.forms == {}
+    assert uow.commits == 1
 
 
 async def test_delete_by_another_user_is_denied():
     repo = InMemoryFormRepository(build_form(1, owner_id=OWNER.id))
     with pytest.raises(PermissionDeniedError):
-        await FormCommandHandler(repo).delete(
-            DeleteFormCommand(form_id=1), actor=STRANGER
-        )
+        await _commands(repo).delete(DeleteFormCommand(form_id=1), actor=STRANGER)
     assert 1 in repo.forms
 
 
 async def test_ownerless_form_can_only_be_deleted_by_super_admin():
     repo = InMemoryFormRepository(build_form(1, owner_id=None))
-    handler = FormCommandHandler(repo)
+    handler = _commands(repo)
     with pytest.raises(PermissionDeniedError):
         await handler.delete(DeleteFormCommand(form_id=1), actor=OWNER)
     await handler.delete(DeleteFormCommand(form_id=1), actor=ADMIN)
@@ -185,15 +196,13 @@ async def test_ownerless_form_can_only_be_deleted_by_super_admin():
 async def test_viewer_cannot_delete_even_its_own_form():
     repo = InMemoryFormRepository(build_form(1, owner_id=VIEWER.id))
     with pytest.raises(PermissionDeniedError, match="role does not allow"):
-        await FormCommandHandler(repo).delete(
-            DeleteFormCommand(form_id=1), actor=VIEWER
-        )
+        await _commands(repo).delete(DeleteFormCommand(form_id=1), actor=VIEWER)
     assert 1 in repo.forms
 
 
 async def test_delete_missing_form():
     with pytest.raises(NotFoundError):
-        await FormCommandHandler(InMemoryFormRepository()).delete(
+        await _commands(InMemoryFormRepository()).delete(
             DeleteFormCommand(form_id=9), actor=OWNER
         )
 

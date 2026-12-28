@@ -18,7 +18,7 @@ from app.application.users.commands import (
 from app.application.users.queries import UserQueryHandler
 from app.domain.entities.user import UserRole
 from tests.unit.factories import build_user
-from tests.unit.fakes import InMemoryUserRepository
+from tests.unit.fakes import InMemoryUnitOfWork, InMemoryUserRepository
 
 ADMIN, CREATOR, VIEWER = 1, 2, 3
 
@@ -33,8 +33,13 @@ def users() -> InMemoryUserRepository:
 
 
 @pytest.fixture
-def commands(users) -> UserCommandHandler:
-    return UserCommandHandler(users)
+def uow() -> InMemoryUnitOfWork:
+    return InMemoryUnitOfWork()
+
+
+@pytest.fixture
+def commands(users, uow) -> UserCommandHandler:
+    return UserCommandHandler(users, uow)
 
 
 @pytest.fixture
@@ -89,13 +94,14 @@ async def test_queries_need_a_super_admin(queries, users, actor_id):
 @pytest.mark.parametrize(
     "role", [UserRole.VIEWER, UserRole.FORM_CREATOR, UserRole.SUPER_ADMIN]
 )
-async def test_change_role(commands, users, role):
+async def test_change_role(commands, users, role, uow):
     user = await commands.change_role(
         ChangeUserRoleCommand(user_id=CREATOR, role=role), actor=users.users[ADMIN]
     )
     assert user is users.users[CREATOR]
     assert user.role == role
     assert users.saved_users == 1
+    assert uow.commits == 1
 
 
 async def test_org_admin_cannot_be_assigned_yet(commands, users):
@@ -107,7 +113,7 @@ async def test_org_admin_cannot_be_assigned_yet(commands, users):
     assert users.users[CREATOR].role == UserRole.FORM_CREATOR
 
 
-async def test_admin_cannot_change_own_role(commands, users):
+async def test_admin_cannot_change_own_role(commands, users, uow):
     admin = users.users[ADMIN]
     with pytest.raises(BusinessRuleError, match="your own role"):
         await commands.change_role(
@@ -115,6 +121,7 @@ async def test_admin_cannot_change_own_role(commands, users):
         )
     assert admin.role == UserRole.SUPER_ADMIN
     assert users.saved_users == 0
+    assert uow.commits == 0
 
 
 async def test_change_role_of_missing_user(commands, users):
@@ -128,7 +135,7 @@ async def test_change_role_of_missing_user(commands, users):
 # --- Deactivate / activate ---
 
 
-async def test_deactivate_and_activate(commands, users):
+async def test_deactivate_and_activate(commands, users, uow):
     admin, user = users.users[ADMIN], users.users[CREATOR]
 
     result = await commands.deactivate(
@@ -140,6 +147,7 @@ async def test_deactivate_and_activate(commands, users):
     await commands.activate(ActivateUserCommand(user_id=CREATOR), actor=admin)
     assert user.is_active is True
     assert users.saved_users == 2
+    assert uow.commits == 2
 
 
 async def test_admin_cannot_deactivate_themselves(commands, users):
@@ -163,7 +171,7 @@ async def test_status_change_of_missing_user(commands, users, method, command):
 
 
 @pytest.mark.parametrize("actor_id", [CREATOR, VIEWER])
-async def test_commands_need_a_super_admin(commands, users, actor_id):
+async def test_commands_need_a_super_admin(commands, users, actor_id, uow):
     actor, target = users.users[actor_id], users.users[ADMIN]
     with pytest.raises(PermissionDeniedError, match="super_admin"):
         await commands.change_role(
@@ -176,3 +184,4 @@ async def test_commands_need_a_super_admin(commands, users, actor_id):
     assert target.role == UserRole.SUPER_ADMIN
     assert target.is_active is True
     assert users.saved_users == 0
+    assert uow.commits == 0

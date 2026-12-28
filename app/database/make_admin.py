@@ -20,4 +20,6 @@ async def make_admin(login: str) -> User | None:
         if user is None:
             return None
         user.role = UserRole.SUPER_ADMIN
-        return await users.save(user)
+        user = await users.save(user)
+        await db.commit()
+        return user

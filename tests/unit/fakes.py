@@ -1,5 +1,5 @@
 """
-In-memory repositories for unit tests.
+In-memory repositories and unit of work for unit tests.
 
 They implement the application's repository interfaces, so the abstract base
 classes fail the test immediately if an interface gains a method the fake
@@ -13,12 +13,24 @@ from itertools import count
 
 from app.application.interfaces.form_repository import IFormRepository
 from app.application.interfaces.submission_repository import ISubmissionRepository
+from app.application.interfaces.unit_of_work import IUnitOfWork
 from app.application.interfaces.user_repository import IUserRepository
 from app.core.time import utcnow
 from app.domain.entities.api_key import APIKey
 from app.domain.entities.form import Form
 from app.domain.entities.submission import Submission
 from app.domain.entities.user import User
+
+
+class InMemoryUnitOfWork(IUnitOfWork):
+    """Counts commits: a command handler must commit exactly once, after its
+    last write, and not at all when it raises before writing."""
+
+    def __init__(self) -> None:
+        self.commits = 0
+
+    async def commit(self) -> None:
+        self.commits += 1
 
 
 class InMemoryFormRepository(IFormRepository):

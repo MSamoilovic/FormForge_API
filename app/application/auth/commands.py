@@ -18,6 +18,7 @@ from app.application.errors import (
     PermissionDeniedError,
 )
 from app.application.forms.access import can_author_forms
+from app.application.interfaces.unit_of_work import IUnitOfWork
 from app.application.interfaces.user_repository import IUserRepository
 from app.core.passwords import get_password_hash, verify_password
 from app.core.time import utcnow
@@ -87,8 +88,9 @@ class RevokeAPIKeyCommand:
 
 
 class AuthCommandHandler:
-    def __init__(self, users: IUserRepository):
+    def __init__(self, users: IUserRepository, uow: IUnitOfWork):
         self._users = users
+        self._uow = uow
 
     # --- Registration & login ---
 
@@ -109,6 +111,7 @@ class AuthCommandHandler:
                 is_verified=False,
             )
         )
+        await self._uow.commit()
         return AuthResult(user=user, tokens=self._issue_tokens(user))
 
     async def login(self, cmd: LoginCommand) -> AuthResult:
@@ -120,6 +123,7 @@ class AuthCommandHandler:
 
         user.last_login = utcnow()
         await self._users.save(user)
+        await self._uow.commit()
         return AuthResult(user=user, tokens=self._issue_tokens(user))
 
     async def refresh(self, cmd: RefreshTokenCommand) -> TokenPair:
@@ -154,6 +158,7 @@ class AuthCommandHandler:
             raise BusinessRuleError("Incorrect password")
         actor.hashed_password = get_password_hash(cmd.new_password)
         await self._users.save(actor)
+        await self._uow.commit()
 
     async def update_profile(self, cmd: UpdateProfileCommand, actor: User) -> User:
         if cmd.full_name is not None:
@@ -165,7 +170,9 @@ class AuthCommandHandler:
                 raise ConflictError("Username already taken")
             actor.username = cmd.username
 
-        return await self._users.save(actor)
+        actor = await self._users.save(actor)
+        await self._uow.commit()
+        return actor
 
     # --- API keys ---
 
@@ -198,6 +205,7 @@ class AuthCommandHandler:
                 expires_at=expires_at,
             )
         )
+        await self._uow.commit()
         return CreatedAPIKey(api_key=api_key, plaintext_key=key)
 
     async def revoke_api_key(self, cmd: RevokeAPIKeyCommand, actor: User) -> None:
@@ -209,6 +217,7 @@ class AuthCommandHandler:
 
         api_key.is_active = False
         await self._users.save_api_key(api_key)
+        await self._uow.commit()
 
     @staticmethod
     def _issue_tokens(user: User) -> TokenPair:

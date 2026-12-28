@@ -27,7 +27,7 @@ from app.domain.entities.api_key import KEY_PREFIX_LENGTH, APIKey, hash_api_key
 from app.domain.entities.user import UserRole
 from tests.support import make_password
 from tests.unit.factories import build_user
-from tests.unit.fakes import InMemoryUserRepository
+from tests.unit.fakes import InMemoryUnitOfWork, InMemoryUserRepository
 
 PASSWORD = make_password()
 PASSWORD_HASH = get_password_hash(PASSWORD)  # hashed once: bcrypt is slow
@@ -44,8 +44,13 @@ def users() -> InMemoryUserRepository:
 
 
 @pytest.fixture
-def handler(users) -> AuthCommandHandler:
-    return AuthCommandHandler(users)
+def uow() -> InMemoryUnitOfWork:
+    return InMemoryUnitOfWork()
+
+
+@pytest.fixture
+def handler(users, uow) -> AuthCommandHandler:
+    return AuthCommandHandler(users, uow)
 
 
 def _subject(token: str) -> str:
@@ -55,7 +60,9 @@ def _subject(token: str) -> str:
 # --- Register ---
 
 
-async def test_register_creates_a_form_creator_with_a_hashed_password(handler, users):
+async def test_register_creates_a_form_creator_with_a_hashed_password(
+    handler, users, uow
+):
     password = make_password()
     result = await handler.register(
         RegisterUserCommand(
@@ -68,6 +75,7 @@ async def test_register_creates_a_form_creator_with_a_hashed_password(handler, u
     assert user.role == UserRole.FORM_CREATOR
     assert user.is_active is True
     assert user.is_verified is False
+    assert uow.commits == 1
     assert user.hashed_password != password
     assert verify_password(password, user.hashed_password)
     assert _subject(result.tokens.access_token) == str(user.id)
@@ -94,11 +102,12 @@ async def test_register_rejects_duplicates(handler, users, email, username, mess
 
 
 @pytest.mark.parametrize("login", ["alice", "ALICE", "alice@example.com"])
-async def test_login_by_username_or_email(handler, users, login):
+async def test_login_by_username_or_email(handler, users, login, uow):
     result = await handler.login(LoginCommand(login=login, password=PASSWORD))
     assert result.user.id == 1
     assert result.user.last_login is not None
     assert users.saved_users == 1
+    assert uow.commits == 1
 
 
 @pytest.mark.parametrize(
@@ -161,7 +170,7 @@ async def test_refresh_lets_infrastructure_errors_through(users):
 
     users.get_by_id = broken
     with pytest.raises(RuntimeError, match="database down"):
-        await AuthCommandHandler(users).refresh(
+        await AuthCommandHandler(users, InMemoryUnitOfWork()).refresh(
             RefreshTokenCommand(refresh_token=create_refresh_token({"sub": "1"}))
         )
 
@@ -169,7 +178,7 @@ async def test_refresh_lets_infrastructure_errors_through(users):
 # --- Profile ---
 
 
-async def test_change_password(handler, users):
+async def test_change_password(handler, users, uow):
     alice, new_password = users.users[1], make_password()
     await handler.change_password(
         ChangePasswordCommand(old_password=PASSWORD, new_password=new_password),
@@ -177,9 +186,10 @@ async def test_change_password(handler, users):
     )
     assert verify_password(new_password, alice.hashed_password)
     assert users.saved_users == 1
+    assert uow.commits == 1
 
 
-async def test_change_password_with_a_wrong_old_password(handler, users):
+async def test_change_password_with_a_wrong_old_password(handler, users, uow):
     alice = users.users[1]
     before = alice.hashed_password
     with pytest.raises(BusinessRuleError, match="Incorrect password"):
@@ -190,6 +200,7 @@ async def test_change_password_with_a_wrong_old_password(handler, users):
             actor=alice,
         )
     assert alice.hashed_password == before
+    assert uow.commits == 0
 
 
 async def test_update_profile_none_keeps_the_current_value(handler, users):
@@ -222,7 +233,7 @@ async def test_update_profile_rejects_a_taken_username(handler, users):
 # --- API keys ---
 
 
-async def test_create_api_key_stores_only_the_hash(handler, users):
+async def test_create_api_key_stores_only_the_hash(handler, users, uow):
     alice = users.users[1]
     created = await handler.create_api_key(
         CreateAPIKeyCommand(name="ci", scopes=("read", "write"), expires_in_days=30),
@@ -237,6 +248,7 @@ async def test_create_api_key_stores_only_the_hash(handler, users):
     assert stored.user_id == alice.id
     assert stored.scopes == ["read", "write"]
     assert stored.expires_at is not None
+    assert uow.commits == 1
 
 
 async def test_create_api_key_without_expiry(handler, users):
@@ -276,13 +288,14 @@ async def test_viewer_can_create_a_read_key(handler, users):
     assert created.api_key.scopes == ["read"]
 
 
-async def test_revoke_api_key(handler, users):
+async def test_revoke_api_key(handler, users, uow):
     key = users.add_key(APIKey(user_id=1, name="k", is_active=True))
     await handler.revoke_api_key(
         RevokeAPIKeyCommand(key_id=key.id), actor=users.users[1]
     )
     assert key.is_active is False
     assert users.saved_keys == 1
+    assert uow.commits == 1
 
 
 async def test_revoke_someone_elses_key(handler, users):

@@ -28,11 +28,11 @@ class IUserRepository(ABC):
 
     @abstractmethod
     async def add(self, user: User) -> User:
-        """Persist a new user and return it with its generated id."""
+        """Stage a new user and return it with its generated id."""
 
     @abstractmethod
     async def save(self, user: User) -> User:
-        """Commit changes to an existing user."""
+        """Flush changes to an existing user and return it refreshed."""
 
     @abstractmethod
     async def get_api_key_by_id(self, key_id: int) -> APIKey | None:
@@ -44,8 +44,8 @@ class IUserRepository(ABC):
 
     @abstractmethod
     async def add_api_key(self, api_key: APIKey) -> APIKey:
-        """Persist a new API key and return it with its generated id."""
+        """Stage a new API key and return it with its generated id."""
 
     @abstractmethod
     async def save_api_key(self, api_key: APIKey) -> None:
-        """Commit changes to an existing API key."""
+        """Flush changes to an existing API key."""

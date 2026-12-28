@@ -18,7 +18,7 @@ class SubmissionRepository(ISubmissionRepository):
 
     async def add(self, submission: Submission) -> Submission:
         self.session.add(submission)
-        await self.session.commit()
+        await self.session.flush()
         await self.session.refresh(submission)
         return submission
 

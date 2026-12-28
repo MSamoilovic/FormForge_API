@@ -7,7 +7,7 @@ from app.domain.entities.submission import Submission
 class ISubmissionRepository(ABC):
     @abstractmethod
     async def add(self, submission: Submission) -> Submission:
-        """Persist a new submission and return it with its id and timestamp."""
+        """Stage a new submission and return it with its id and timestamp."""
 
     @abstractmethod
     async def get_all_by_form_id(

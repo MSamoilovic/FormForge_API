@@ -12,6 +12,7 @@ super_admin through the API.
 from dataclasses import dataclass
 
 from app.application.errors import BusinessRuleError, NotFoundError
+from app.application.interfaces.unit_of_work import IUnitOfWork
 from app.application.interfaces.user_repository import IUserRepository
 from app.application.users.access import (
     ASSIGNABLE_ROLES,
@@ -40,8 +41,9 @@ class ActivateUserCommand:
 
 
 class UserCommandHandler:
-    def __init__(self, users: IUserRepository):
+    def __init__(self, users: IUserRepository, uow: IUnitOfWork):
         self._users = users
+        self._uow = uow
 
     async def change_role(self, cmd: ChangeUserRoleCommand, actor: User) -> User:
         user = await self._get_other_user(
@@ -52,14 +54,14 @@ class UserCommandHandler:
                 f"The '{cmd.role}' role can't be assigned until organizations exist"
             )
         user.role = cmd.role
-        return await self._users.save(user)
+        return await self._save(user)
 
     async def deactivate(self, cmd: DeactivateUserCommand, actor: User) -> User:
         user = await self._get_other_user(
             cmd.user_id, actor, "You cannot deactivate your own account"
         )
         user.is_active = False
-        return await self._users.save(user)
+        return await self._save(user)
 
     async def activate(self, cmd: ActivateUserCommand, actor: User) -> User:
         # Activating oneself is harmless (an inactive admin can't get here),
@@ -67,7 +69,12 @@ class UserCommandHandler:
         ensure_can_administer_users(actor)
         user = await self._get_user(cmd.user_id)
         user.is_active = True
-        return await self._users.save(user)
+        return await self._save(user)
+
+    async def _save(self, user: User) -> User:
+        user = await self._users.save(user)
+        await self._uow.commit()
+        return user
 
     async def _get_other_user(
         self, user_id: int, actor: User, self_message: str

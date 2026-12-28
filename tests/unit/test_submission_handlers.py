@@ -18,7 +18,11 @@ from app.application.submissions.queries import (
 from app.domain.entities.submission import Submission
 from app.domain.entities.user import UserRole
 from tests.unit.factories import build_form, build_user
-from tests.unit.fakes import InMemoryFormRepository, InMemorySubmissionRepository
+from tests.unit.fakes import (
+    InMemoryFormRepository,
+    InMemorySubmissionRepository,
+    InMemoryUnitOfWork,
+)
 
 OWNER = build_user(1)
 STRANGER = build_user(2)
@@ -47,35 +51,43 @@ def queries(forms, submissions) -> SubmissionQueryHandler:
     return SubmissionQueryHandler(submissions, forms)
 
 
+@pytest.fixture
+def uow() -> InMemoryUnitOfWork:
+    return InMemoryUnitOfWork()
+
+
 # --- Submit ---
 
 
-async def test_submit_stores_the_response(forms):
+async def test_submit_stores_the_response(forms, uow):
     repo = InMemorySubmissionRepository()
-    submission = await SubmissionCommandHandler(repo, forms).submit(
+    submission = await SubmissionCommandHandler(repo, forms, uow).submit(
         SubmitResponseCommand(form_id=1, data={"q": "hi"})
     )
     assert submission.form_id == 1
     assert submission.data == {"q": "hi"}
     assert repo.submissions == [submission]
+    assert uow.commits == 1
 
 
-async def test_submit_to_a_missing_form_stores_nothing(forms):
+async def test_submit_to_a_missing_form_stores_nothing(forms, uow):
     repo = InMemorySubmissionRepository()
     with pytest.raises(NotFoundError, match="Form not found"):
-        await SubmissionCommandHandler(repo, forms).submit(
+        await SubmissionCommandHandler(repo, forms, uow).submit(
             SubmitResponseCommand(form_id=9, data={})
         )
     assert repo.submissions == []
+    assert uow.commits == 0
 
 
-async def test_submit_that_does_not_fit_the_form_stores_nothing(forms):
+async def test_submit_that_does_not_fit_the_form_stores_nothing(forms, uow):
     repo = InMemorySubmissionRepository()
     with pytest.raises(BusinessRuleError, match="Unknown fields: 'zip'"):
-        await SubmissionCommandHandler(repo, forms).submit(
+        await SubmissionCommandHandler(repo, forms, uow).submit(
             SubmitResponseCommand(form_id=1, data={"q": "hi", "zip": "1"})
         )
     assert repo.submissions == []
+    assert uow.commits == 0
 
 
 # --- List ---
