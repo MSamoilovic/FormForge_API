@@ -6,6 +6,7 @@ from app.application.errors import NotFoundError, PermissionDeniedError
 from app.application.forms.access import can_manage_form, ensure_can_author_forms
 from app.application.interfaces.form_repository import IFormRepository
 from app.application.interfaces.unit_of_work import IUnitOfWork
+from app.application.json_storage import ensure_storable_json
 from app.domain.entities.form import Form
 from app.domain.entities.user import User
 from app.domain.form_definition import FormDefinition
@@ -39,15 +40,16 @@ class FormCommandHandler:
 
     async def create(self, cmd: CreateFormCommand, actor: User) -> Form:
         ensure_can_author_forms(actor)
-        form = await self._forms.add(
-            Form(**cmd.definition.model_dump(), owner_id=cmd.owner_id)
-        )
+        content = cmd.definition.model_dump()
+        ensure_storable_json(content)
+        form = await self._forms.add(Form(**content, owner_id=cmd.owner_id))
         await self._uow.commit()
         return form
 
     async def update(self, cmd: UpdateFormCommand, actor: User) -> Form:
         form = await self._get_managed_form(cmd.form_id, actor)
         changes = cmd.definition.model_dump(include=set(cmd.changed_fields))
+        ensure_storable_json(changes)
         for key, value in changes.items():
             setattr(form, key, value)
         form = await self._forms.save(form)

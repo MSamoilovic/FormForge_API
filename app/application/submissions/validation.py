@@ -2,6 +2,7 @@
 
 A basic check, until the rule engine evaluates rules on the server:
 
+- the data must be storable (see `ensure_storable_json`);
 - every key must be the id of a field of the form;
 - every required field must have a value, unless a rule acts on it. The
   frontend disables a field that a rule hides, and a disabled field is left
@@ -19,6 +20,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.application.errors import BusinessRuleError
+from app.application.json_storage import ensure_storable_json
 
 MAX_LISTED_IDS = 10
 
@@ -28,8 +30,9 @@ def validate_submission(
     rules: Iterable[Mapping[str, Any]] | None,
     data: Mapping[str, Any],
 ) -> None:
-    """Raise BusinessRuleError naming the unknown keys and the missing
-    required fields of `data`; return if there are none."""
+    """Raise BusinessRuleError if `data` can't be stored, or naming its
+    unknown keys and missing required fields; return if there are none."""
+    ensure_storable_json(data)
     fields = [f for f in fields if isinstance(f, Mapping) and "id" in f]
     field_ids = {f["id"] for f in fields}
     rule_targets = _rule_targets(rules, fields)

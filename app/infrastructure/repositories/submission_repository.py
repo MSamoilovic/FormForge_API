@@ -30,10 +30,8 @@ class SubmissionRepository(ISubmissionRepository):
         if filters:
             for key, value in filters.items():
                 if value:
-                    # `as_string()` is the portable JSON comparator (compiles to
-                    # PostgreSQL's `->>` text extraction). `.astext` is a
-                    # JSONB-only property and does not exist on this generic
-                    # JSON column.
+                    # Compiles to `data ->> key`. No index serves this ILIKE;
+                    # the one on form_id narrows it to the form's submissions.
                     query = query.filter(
                         Submission.data[key]
                         .as_string()

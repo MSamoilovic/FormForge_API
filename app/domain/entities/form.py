@@ -1,4 +1,5 @@
 from sqlalchemy import JSON, Column, ForeignKey, Integer, String
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
 
 from .base import Base, TimestampMixin
@@ -11,8 +12,8 @@ class Form(Base, TimestampMixin):
     description = Column(String, nullable=True)
 
     submitMessage = Column("submit_message", String, nullable=True)
-    fields = Column(JSON, nullable=False)
-    rules = Column(JSON, nullable=True, default=[])
+    fields = Column(JSONB, nullable=False)
+    rules = Column(JSONB, nullable=True, default=[])
     theme = Column(JSON, nullable=True)
 
     # Ownership
